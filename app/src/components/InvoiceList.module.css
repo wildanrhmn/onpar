@@ -1,0 +1,190 @@
+.summary {
+  margin-bottom: 12px;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) 170px;
+  align-items: center;
+  gap: 8px 20px;
+  padding: 16px 8px;
+  border-bottom: 1px solid var(--line);
+  transition: background-color 0.3s;
+}
+
+.row[data-fresh] {
+  background: linear-gradient(to right, var(--fair-soft), transparent 70%);
+}
+
+.main {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  text-decoration: none;
+}
+
+.amount {
+  font: 300 24px/1.2 var(--sans);
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.amount small {
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--ink-2);
+}
+
+.main:hover .amount {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 400 13px var(--mono);
+  color: var(--ink-3);
+}
+
+.state {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.badge {
+  flex-shrink: 0;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--wash);
+  color: var(--ink-2);
+}
+
+.badge[data-status="Open"] {
+  background: var(--fair-soft);
+  color: var(--fair);
+}
+
+.badge[data-status="Paid"] {
+  background: var(--ink);
+  color: #fff;
+}
+
+.badge[data-status="Expired"] {
+  background: var(--bad-soft);
+  color: var(--bad-ink);
+}
+
+.detail {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  min-height: 32px;
+}
+
+.actions button {
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.actions button:hover:not(:disabled) {
+  background: var(--wash);
+  color: var(--ink);
+}
+
+.actions .danger {
+  color: var(--bad-ink);
+  box-shadow: inset 0 0 0 1px rgb(194 65 12 / 0.3);
+}
+
+.actions .danger:hover:not(:disabled) {
+  background: var(--bad-soft);
+  color: var(--bad-ink);
+}
+
+.actions button:disabled {
+  cursor: progress;
+}
+
+/* While confirming a cancel, the question takes the status's place. */
+.row[data-confirm] .state {
+  display: none;
+}
+
+.row[data-confirm] .actions {
+  grid-column: 2 / -1;
+}
+
+.ask {
+  margin-right: 4px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.error {
+  grid-column: 1 / -1;
+  font-size: 13px;
+  color: var(--bad-ink);
+}
+
+@media (max-width: 760px) {
+  .row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "main actions" "state state";
+    padding: 14px 4px;
+  }
+
+  .main {
+    grid-area: main;
+  }
+
+  .state {
+    grid-area: state;
+  }
+
+  .actions {
+    grid-area: actions;
+  }
+
+  .row[data-confirm] .actions {
+    grid-area: state;
+    justify-content: flex-start;
+  }
+
+  .amount {
+    font-size: 21px;
+  }
+}

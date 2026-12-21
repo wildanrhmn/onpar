@@ -1,0 +1,46 @@
+.stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+/* --- Head: kicker, two-tone headline, one line of support ------------------- */
+.head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.kicker {
+  font: 500 13px var(--mono);
+  letter-spacing: 0.01em;
+  color: var(--ink-3);
+}
+
+.title {
+  margin-top: 14px;
+  max-width: 14em;
+  font-weight: 300;
+  font-size: clamp(40px, 6vw, 76px);
+  line-height: 1.02;
+  letter-spacing: -0.045em;
+  font-kerning: none;
+}
+
+.title [data-line] {
+  display: block;
+}
+
+.dim {
+  color: var(--ink-3);
+}
+
+.sub {
+  margin-top: 22px;
+  max-width: 560px;
+  font-size: clamp(16px, 1.6vw, 18px);
+  line-height: 1.55;
+  letter-spacing: -0.01em;
+  color: var(--ink-2);
+}

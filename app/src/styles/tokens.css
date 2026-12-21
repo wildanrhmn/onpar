@@ -1,0 +1,34 @@
+@import "@fontsource-variable/geist/index.css";
+@import "@fontsource-variable/geist-mono/index.css";
+
+/* Leyden's system, turned to white. */
+:root {
+  --bg: #ffffff;
+  --bg-subtle: #f6f7f9;
+  --line: rgb(10 12 20 / 0.08);
+  --line-strong: rgb(10 12 20 / 0.16);
+  --wash: rgb(10 12 20 / 0.035);
+
+  --ink: #0a0c14;
+  --ink-2: rgb(10 12 20 / 0.62); /* secondary text */
+  --ink-3: rgb(10 12 20 / 0.42); /* tertiary, the dim half of two-tone headlines */
+
+  /* Fair: the primary action and every route the guard accepts. */
+  --mint: #3ddba4;
+  --mint-hover: #2fcb95;
+  --on-mint: #04140d;
+  --fair: #0a8a5c;
+  --fair-soft: rgb(61 219 164 / 0.16);
+  /* Refused: routes the guard blocks. */
+  --bad: #f97316;
+  --bad-ink: #c2410c;
+  --bad-soft: rgb(249 115 22 / 0.1);
+
+  --sans: "Geist Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "Geist Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --shadow-card: 0 1px 2px rgb(10 12 20 / 0.04), 0 40px 80px -40px rgb(10 12 20 / 0.28);
+
+  color-scheme: light;
+}

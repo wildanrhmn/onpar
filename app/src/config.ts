@@ -42,20 +42,23 @@ export const TOKENS: Token[] = [
 export interface Venue {
   address: string;
   name: string;
+  label: string; // what payers see
   // token contracts this venue can swap between; empty means any pair (router)
   pair: string[];
 }
 
 export const VENUES: Venue[] = [
-  { address: "CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD", name: "Soroswap", pair: [] },
+  { address: "CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD", name: "Soroswap", label: "Soroswap", pair: [] },
   {
     address: "CCX7WC4S6KDBSRGVIFZN5VCZPPNIU5L5MMSHZPSAM3H6YQMRWOJCAI2P",
     name: "Aquarius USDC/EURC",
+    label: "Aquarius",
     pair: [TOKENS[0].contract, TOKENS[1].contract],
   },
   {
     address: "CAYBMZYJCOMMOHOGOGBK7ANIKF3JPZAL4D7SWAPVPHC4WBMOUT5DJN5B",
     name: "Aquarius USDC/XLM",
+    label: "Aquarius",
     pair: [TOKENS[0].contract, TOKENS[2].contract],
   },
 ];

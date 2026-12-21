@@ -1,0 +1,89 @@
+.dialog {
+  width: min(440px, calc(100vw - 24px));
+  padding: 28px;
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  background: rgb(255 255 255 / 0.92);
+  color: var(--ink);
+  box-shadow: 0 40px 80px -30px rgb(10 12 20 / 0.35);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+}
+
+.dialog[open] {
+  display: grid;
+  gap: 20px;
+  animation: rise 0.5s var(--ease-out);
+}
+
+.dialog::backdrop {
+  background: rgb(246 247 249 / 0.6);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: fade 0.35s ease;
+}
+
+.title {
+  font-weight: 400;
+  font-size: 24px;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+}
+
+.title span {
+  color: var(--ink-3);
+}
+
+.options {
+  display: grid;
+  gap: 8px;
+}
+
+.option {
+  display: grid;
+  gap: 2px;
+  padding: 16px 18px;
+  border: 1px solid rgb(10 12 20 / 0.04);
+  border-radius: 18px;
+  background: var(--wash);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+.option:hover:not(:disabled) {
+  border-color: var(--line-strong);
+  background: #fff;
+}
+
+.option:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.option strong {
+  font-weight: 500;
+}
+
+.option span {
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+.error {
+  font-size: 14px;
+  color: var(--bad-ink);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.98);
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}

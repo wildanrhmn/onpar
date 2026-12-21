@@ -1,0 +1,147 @@
+.nav {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  padding: 14px clamp(16px, 4vw, 32px);
+  pointer-events: none;
+}
+
+.nav::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 -28px;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(to bottom, var(--bg) 0%, rgb(255 255 255 / 0.86) 55%, rgb(255 255 255 / 0) 100%);
+}
+
+.inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.inner > * {
+  pointer-events: auto;
+}
+
+.brand {
+  text-decoration: none;
+}
+
+.end {
+  position: relative;
+}
+
+.cta {
+  height: 40px;
+  padding: 0 18px;
+  font-size: 14px;
+}
+
+.wallet {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.6);
+  backdrop-filter: saturate(1.6) blur(16px);
+  -webkit-backdrop-filter: saturate(1.6) blur(16px);
+  font: 500 14px var(--mono);
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+.wallet:hover {
+  background: rgb(255 255 255 / 0.9);
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--mint);
+  box-shadow: 0 0 0 3px var(--fair-soft);
+}
+
+.panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 10px);
+  width: 280px;
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  border-radius: 24px;
+  background: rgb(255 255 255 / 0.88);
+  border: 1px solid var(--line);
+  box-shadow: 0 30px 60px -20px rgb(10 12 20 / 0.25);
+  backdrop-filter: saturate(1.4) blur(24px);
+  -webkit-backdrop-filter: saturate(1.4) blur(24px);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-8px) scale(0.98);
+  transform-origin: top right;
+  transition: opacity 0.2s ease, transform 0.35s var(--ease-out), visibility 0s linear 0.35s;
+}
+
+.panel[data-open] {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition: opacity 0.25s ease, transform 0.45s var(--ease-out), visibility 0s;
+}
+
+.panelHead {
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+.balances {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.balances li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+
+.balances li:first-child {
+  border-top: 0;
+}
+
+.balances b {
+  margin-left: auto;
+  font: 400 14px var(--mono);
+}
+
+.note {
+  font-size: 13px;
+  color: var(--bad-ink);
+}
+
+.quiet {
+  justify-self: center;
+  padding: 4px;
+  border: 0;
+  background: none;
+  font-size: 13px;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.quiet:hover {
+  color: var(--ink);
+}

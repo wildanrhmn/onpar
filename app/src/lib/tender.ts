@@ -1,11 +1,11 @@
 import { contract, rpc } from "@stellar/stellar-sdk";
-import { Client, Errors, type Invoice, type Payment, type Quote } from "../contract/tender";
+import { Client, Errors, type Guard, type Invoice, type Payment, type Quote } from "../contract/tender";
 import { NETWORK_PASSPHRASE, RPC_URL, TENDER_CONTRACT, VENUES, venuesFor } from "../config";
 import { withBuffer } from "./amount";
 import { txHash } from "./chain";
 import type { Wallet } from "./wallet";
 
-export type { Invoice, Payment, Quote };
+export type { Guard, Invoice, Payment, Quote };
 
 // Read-only calls simulate from this account; it only needs to exist on testnet.
 const READ_SOURCE = "GDGF753MYB7CGD7NK64IXFZ2SGHXNA4FEYY6LNZKHT52LENJRL2KDFZA";
@@ -26,6 +26,11 @@ export function explain(err: unknown): string {
   const code = msg.match(/Error\(Contract, #(\d+)\)/)?.[1];
   const known = code ? Errors[Number(code) as keyof typeof Errors] : undefined;
   return known ? known.message : msg.split("\n")[0];
+}
+
+export async function getGuard(): Promise<Guard> {
+  const tx = await tenderClient().guard();
+  return tx.result;
 }
 
 function unwrap<T>(r: contract.Result<T>): T {
@@ -57,6 +62,23 @@ export async function invoiceCount(): Promise<bigint> {
   return tx.result;
 }
 
+/** The newest invoices (up to `scan`) that belong to `merchant`, newest first. */
+export async function invoicesOf(merchant: string, scan = 50): Promise<{ id: bigint; invoice: Invoice; payment?: Payment }[]> {
+  const count = await invoiceCount();
+  const ids = Array.from({ length: Math.min(Number(count), scan) }, (_, i) => count - BigInt(i));
+  const found = await Promise.allSettled(ids.map(async (id) => ({ id, invoice: await getInvoice(id) })));
+  const mine = found.flatMap((r) => (r.status === "fulfilled" && r.value.invoice.merchant === merchant ? [r.value] : []));
+  return Promise.all(
+    mine.map(async (m) => ({ ...m, payment: m.invoice.status.tag === "Paid" ? await getPayment(m.id) : undefined })),
+  );
+}
+
+export async function cancelInvoice(wallet: Wallet, id: bigint): Promise<void> {
+  const tx = await tenderClient(wallet).cancel_invoice({ id });
+  simulated(tx);
+  await tx.signAndSend();
+}
+
 export async function createInvoice(
   wallet: Wallet,
   args: { token: string; amount: bigint; reference: string; expiresAt: bigint },
@@ -76,6 +98,7 @@ export async function createInvoice(
 export interface RouteQuote {
   venue: string | null; // null = pay in the invoice token directly
   venueName: string;
+  label: string;
   quote?: Quote;
   error?: string;
 }
@@ -85,8 +108,8 @@ export async function quoteRoutes(id: bigint, invoiceToken: string, tokenIn: str
   const client = tenderClient();
   const routes =
     tokenIn === invoiceToken
-      ? [{ venue: null, venueName: "Direct transfer" }]
-      : venuesFor(tokenIn, invoiceToken).map((v) => ({ venue: v.address as string | null, venueName: v.name }));
+      ? [{ venue: null, venueName: "Direct transfer", label: "Direct" }]
+      : venuesFor(tokenIn, invoiceToken).map((v) => ({ venue: v.address as string | null, venueName: v.name, label: v.label }));
   return Promise.all(
     routes.map(async (r) => {
       try {
@@ -109,23 +132,31 @@ export function bestRoute(routes: RouteQuote[]): RouteQuote | undefined {
 // Payer tolerance on top of the live quote, in basis points.
 export const SLIPPAGE_BPS = 50n;
 
+export type PayStage = "preparing" | "signing" | "sending";
+
 export async function payInvoice(
   wallet: Wallet,
   id: bigint,
   tokenIn: string,
   route: RouteQuote,
-): Promise<{ spent: bigint; hash?: string }> {
+  onStage: (stage: PayStage) => void = () => {},
+): Promise<{ spent: bigint; maxIn: bigint; hash?: string }> {
   if (!route.quote) throw new Error("No quote for this route");
+  onStage("preparing");
+  const maxIn = withBuffer(route.quote.amount_in, SLIPPAGE_BPS);
   const tx = await tenderClient(wallet).pay({
     id,
     payer: wallet.address,
     token_in: tokenIn,
     venue: route.venue ?? undefined,
-    max_in: withBuffer(route.quote.amount_in, SLIPPAGE_BPS),
+    max_in: maxIn,
   });
   simulated(tx);
-  const sent = await tx.signAndSend();
-  return { spent: unwrap(sent.result), hash: txHash(sent) };
+  onStage("signing");
+  await tx.sign();
+  onStage("sending");
+  const sent = await tx.send();
+  return { spent: unwrap(sent.result), maxIn, hash: txHash(sent) };
 }
 
 export const venueName = (address?: string) =>
