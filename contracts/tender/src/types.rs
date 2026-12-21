@@ -79,6 +79,7 @@ pub struct Quote {
 #[derive(Clone)]
 pub enum DataKey {
     Admin,
+    PendingAdmin,
     Guard,
     NextId,
     Feed(Address),
@@ -105,4 +106,7 @@ pub enum Error {
     ReferenceTooLong = 12,
     TokenNotInPool = 13,
     VenueUnavailable = 14,
+    UnsupportedToken = 15,
+    NoPendingAdmin = 16,
+    InvalidPrice = 17,
 }

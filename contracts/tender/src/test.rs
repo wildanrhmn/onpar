@@ -11,6 +11,7 @@ enum MockKey {
     Price(Symbol),
     Rate,
     Tokens,
+    Killed,
 }
 
 #[contract]
@@ -88,6 +89,12 @@ impl MockPool {
     }
     pub fn get_tokens(env: Env) -> Vec<Address> {
         env.storage().instance().get(&MockKey::Tokens).unwrap()
+    }
+    pub fn kill(env: Env) {
+        env.storage().instance().set(&MockKey::Killed, &true);
+    }
+    pub fn get_is_killed_swap(env: Env) -> bool {
+        env.storage().instance().get(&MockKey::Killed).unwrap_or(false)
     }
     pub fn estimate_swap_strict_receive(env: Env, _in_idx: u32, _out_idx: u32, out_amount: u128) -> u128 {
         let rate: i128 = env.storage().instance().get(&MockKey::Rate).unwrap();
@@ -244,10 +251,9 @@ fn nested_venue_auth_is_handled_by_the_contract() {
         let s = setup();
         let id = invoice(&s, 10 * ONE, 0);
         let venue = if venue_is_pool { s.pool.clone() } else { s.router.clone() };
-        let amount_in: i128 = 108_540_000;
         let max_in: i128 = 11 * ONE;
         let pay_args = (id, s.payer.clone(), s.usdc.clone(), Some(venue.clone()), max_in).into_val(&s.env);
-        let pull_args = (s.payer.clone(), s.tender.address.clone(), amount_in).into_val(&s.env);
+        let pull_args = (s.payer.clone(), s.tender.address.clone(), max_in).into_val(&s.env);
         s.env.mock_auths(&[MockAuth {
             address: &s.payer,
             invoke: &MockAuthInvoke {
@@ -264,7 +270,35 @@ fn nested_venue_auth_is_handled_by_the_contract() {
         }]);
         s.tender.pay(&id, &s.payer, &s.usdc, &Some(venue), &max_in);
         assert_eq!(balance(&s.env, &s.eurc, &s.merchant), 10 * ONE);
+        assert_eq!(balance(&s.env, &s.usdc, &s.payer), 500 * ONE - 108_540_000);
     }
+}
+
+/// The payer signs once; the pool moves before inclusion. As long as the new
+/// price is within max_in and the guard, the signed payment still goes through.
+#[test]
+fn price_move_after_signing_stays_valid() {
+    let s = setup();
+    let id = invoice(&s, 10 * ONE, 0);
+    let quoted = s.tender.quote(&id, &s.usdc, &Some(s.pool.clone())).amount_in;
+    let max_in = quoted * 10_050 / 10_000;
+
+    MockPoolClient::new(&s.env, &s.pool).setup(&vec![&s.env, s.usdc.clone(), s.eurc.clone()], &1_088_000);
+    let pay_args = (id, s.payer.clone(), s.usdc.clone(), Some(s.pool.clone()), max_in).into_val(&s.env);
+    let pull_args = (s.payer.clone(), s.tender.address.clone(), max_in).into_val(&s.env);
+    s.env.mock_auths(&[MockAuth {
+        address: &s.payer,
+        invoke: &MockAuthInvoke {
+            contract: &s.tender.address,
+            fn_name: "pay",
+            args: pay_args,
+            sub_invokes: &[MockAuthInvoke { contract: &s.usdc, fn_name: "transfer", args: pull_args, sub_invokes: &[] }],
+        },
+    }]);
+    let spent = s.tender.pay(&id, &s.payer, &s.usdc, &Some(s.pool.clone()), &max_in);
+    assert_eq!(spent, 108_800_000);
+    assert_eq!(balance(&s.env, &s.usdc, &s.payer), 500 * ONE - spent);
+    assert_eq!(balance(&s.env, &s.usdc, &s.tender.address), 0);
 }
 
 #[test]
@@ -302,6 +336,16 @@ fn rejects_stale_price() {
 }
 
 #[test]
+fn rejects_bad_oracle_data() {
+    let s = setup();
+    let id = invoice(&s, 10 * ONE, 0);
+    s.oracle.set(&symbol_short!("USDC"), &USD, &(NOW + 1));
+    assert_eq!(s.tender.try_quote(&id, &s.usdc, &Some(s.pool.clone())), Err(Ok(Error::InvalidPrice)));
+    s.oracle.set(&symbol_short!("USDC"), &0, &NOW);
+    assert_eq!(s.tender.try_quote(&id, &s.usdc, &Some(s.pool.clone())), Err(Ok(Error::InvalidPrice)));
+}
+
+#[test]
 fn rejects_when_quote_exceeds_payer_max() {
     let s = setup();
     let id = invoice(&s, 100 * ONE, 0);
@@ -325,9 +369,11 @@ fn rejects_unknown_venue_and_missing_feed() {
 #[test]
 fn invoice_lifecycle() {
     let s = setup();
+    assert_eq!(s.tender.invoice_count(), 0);
     let id = invoice(&s, 10 * ONE, NOW + 60);
     assert_eq!(id, 1);
     assert_eq!(invoice(&s, 5 * ONE, 0), 2);
+    assert_eq!(s.tender.invoice_count(), 2);
 
     s.env.mock_all_auths();
     s.tender.pay(&id, &s.payer, &s.eurc, &None, &(10 * ONE));
@@ -352,6 +398,8 @@ fn rejects_bad_invoice_input() {
     assert_eq!(s.tender.try_create_invoice(&s.merchant, &s.eurc, &ONE, &r, &NOW), Err(Ok(Error::InvoiceExpired)));
     let long = String::from_str(&s.env, &"a".repeat(65));
     assert_eq!(s.tender.try_create_invoice(&s.merchant, &s.eurc, &ONE, &long, &0), Err(Ok(Error::ReferenceTooLong)));
+    let fake_usdc = s.env.register_stellar_asset_contract_v2(Address::generate(&s.env)).address();
+    assert_eq!(s.tender.try_create_invoice(&s.merchant, &fake_usdc, &ONE, &r, &0), Err(Ok(Error::UnsupportedToken)));
 }
 
 #[test]
@@ -360,8 +408,13 @@ fn admin_functions_require_admin() {
     let res = s.tender.try_set_venue(&Address::generate(&s.env), &VenueKind::Aquarius);
     assert!(res.is_err());
     s.env.mock_all_auths();
-    let bad = Guard { max_deviation_bps: 5_000, max_price_age: 900 };
-    assert_eq!(s.tender.try_set_guard(&bad), Err(Ok(Error::InvalidGuard)));
+    for bad in [
+        Guard { max_deviation_bps: 5_000, max_price_age: 900 },
+        Guard { max_deviation_bps: 100, max_price_age: 0 },
+        Guard { max_deviation_bps: 100, max_price_age: 86_400 },
+    ] {
+        assert_eq!(s.tender.try_set_guard(&bad), Err(Ok(Error::InvalidGuard)));
+    }
 }
 
 #[test]
@@ -372,6 +425,10 @@ fn fair_amount_handles_decimals() {
     // rounds up in the payer-pays direction
     assert_eq!(fair_amount_in(1, USD * 108 / 100, 7, USD, 7), Ok(2));
     assert_eq!(fair_amount_in(i128::MAX / 2, USD, 7, USD, 7), Err(Error::InvalidAmount));
+    // 100 units of a 7 dp token paid with an 18 dp token at the same price
+    assert_eq!(fair_amount_in(100 * ONE, USD, 7, USD, 18), Ok(100 * 10i128.pow(18)));
+    // and the other way round
+    assert_eq!(fair_amount_in(100 * 10i128.pow(18), USD, 18, USD, 7), Ok(100 * ONE));
 }
 
 #[test]
@@ -387,6 +444,14 @@ fn broken_venue_quotes_are_unavailable() {
 }
 
 #[test]
+fn killed_pool_is_unavailable() {
+    let s = setup();
+    let id = invoice(&s, 10 * ONE, 0);
+    MockPoolClient::new(&s.env, &s.pool).kill();
+    assert_eq!(s.tender.try_quote(&id, &s.usdc, &Some(s.pool.clone())), Err(Ok(Error::VenueUnavailable)));
+}
+
+#[test]
 fn rejects_token_not_in_pool() {
     let s = setup();
     let id = invoice(&s, 10 * ONE, 0);
@@ -394,4 +459,59 @@ fn rejects_token_not_in_pool() {
     s.env.mock_all_auths();
     s.tender.set_feed(&xlm, &s.oracle.address, &Asset::Other(symbol_short!("USDC")));
     assert_eq!(s.tender.try_quote(&id, &xlm, &Some(s.pool.clone())), Err(Ok(Error::TokenNotInPool)));
+}
+
+#[test]
+fn huge_venue_quote_is_rejected_not_trapped() {
+    use crate::guard::{deviation_bps, within};
+    assert!(!within(i128::MAX / 2, 1_000, 100));
+    assert!(within(1_010, 1_000, 100));
+    assert!(!within(1_011, 1_000, 100));
+    assert_eq!(deviation_bps(i128::MAX, 1), i128::MAX);
+
+    let s = setup();
+    let id = invoice(&s, 10 * ONE, 0);
+    MockRouterClient::new(&s.env, &s.router).set_rate(&(i128::MAX / (100 * ONE)));
+    let q = s.tender.quote(&id, &s.usdc, &Some(s.router.clone()));
+    assert!(!q.within_guard);
+}
+
+#[test]
+fn admin_handover_needs_acceptance() {
+    let s = setup();
+    let old = s.tender.admin();
+    let next = Address::generate(&s.env);
+    assert_eq!(s.tender.try_accept_admin(), Err(Ok(Error::NoPendingAdmin)));
+    s.env.mock_all_auths();
+    s.tender.propose_admin(&next);
+    assert_eq!(s.tender.admin(), old);
+    s.tender.accept_admin();
+    assert_eq!(s.env.auths()[0].0, next);
+    assert_eq!(s.tender.admin(), next);
+    assert_eq!(s.tender.try_accept_admin(), Err(Ok(Error::NoPendingAdmin)));
+}
+
+#[test]
+fn config_changes_are_published() {
+    use soroban_sdk::testutils::Events as _;
+    let s = setup();
+    s.env.mock_all_auths();
+    let venue = Address::generate(&s.env);
+    s.tender.set_venue(&venue, &VenueKind::Aquarius);
+    assert_eq!(s.env.events().all().events().len(), 1);
+    s.tender.remove_venue(&venue);
+    s.tender.set_guard(&Guard { max_deviation_bps: 50, max_price_age: 600 });
+    assert_eq!(s.env.events().all().events().len(), 1);
+    assert_eq!(s.tender.guard().max_deviation_bps, 50);
+}
+
+#[test]
+fn invoices_are_kept_for_a_month_not_the_network_max() {
+    use soroban_sdk::testutils::storage::Persistent as _;
+    let s = setup();
+    let id = invoice(&s, ONE, 0);
+    let ttl = s.env.as_contract(&s.tender.address, || {
+        s.env.storage().persistent().get_ttl(&crate::DataKey::Invoice(id))
+    });
+    assert_eq!(ttl, 30 * 17_280);
 }

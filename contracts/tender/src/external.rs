@@ -28,6 +28,7 @@ pub trait SoroswapRouter {
 #[contractclient(name = "AquariusPoolClient")]
 pub trait AquariusPool {
     fn get_tokens(env: Env) -> Vec<Address>;
+    fn get_is_killed_swap(env: Env) -> bool;
     fn estimate_swap_strict_receive(env: Env, in_idx: u32, out_idx: u32, out_amount: u128) -> u128;
     fn swap_strict_receive(
         env: Env,

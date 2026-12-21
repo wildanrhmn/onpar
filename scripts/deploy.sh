@@ -21,12 +21,14 @@ echo "Tender deployed: $ID"
 call() { stellar contract invoke --id "$ID" --source "$ADMIN" "${NET[@]}" -- "$@" >/dev/null; }
 
 call set_feed --token "$USDC" --oracle "$REFLECTOR_CEX" --asset '{"Other":"USDC"}'
-call set_feed --token "$EURC" --oracle "$REFLECTOR_FIAT" --asset '{"Other":"EUR"}'
+call set_feed --token "$EURC" --oracle "$REFLECTOR_CEX" --asset '{"Other":"EURC"}'
 call set_feed --token "$XLM" --oracle "$REFLECTOR_CEX" --asset '{"Other":"XLM"}'
 call set_venue --venue "$SOROSWAP_ROUTER" --kind '"Soroswap"'
 for pool in $AQUARIUS_POOLS; do
   call set_venue --venue "$pool" --kind '"Aquarius"'
 done
 
-echo "Configured feeds and venues."
+scripts/extend.sh "$ID" "$ADMIN" >/dev/null
+
+echo "Configured feeds and venues; instance and code extended for ~90 days."
 echo "TENDER_CONTRACT=$ID"

@@ -1,5 +1,6 @@
 #![no_std]
 
+mod events;
 mod external;
 mod guard;
 mod storage;
@@ -9,45 +10,13 @@ mod venue;
 #[cfg(test)]
 mod test;
 
-use soroban_sdk::{contract, contractevent, contractimpl, token, Address, BytesN, ContractExecutable, Env, String};
+use events::*;
+use soroban_sdk::{contract, contractimpl, token, Address, BytesN, ContractExecutable, Env, String};
 pub use types::*;
 
 const MAX_REFERENCE_LEN: u32 = 64;
 const MAX_DEVIATION_BPS: u32 = 2_000;
-
-#[contractevent]
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct InvoiceCreated {
-    #[topic]
-    pub id: u64,
-    #[topic]
-    pub merchant: Address,
-    pub token: Address,
-    pub amount: i128,
-    pub expires_at: u64,
-}
-
-#[contractevent]
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct InvoicePaid {
-    #[topic]
-    pub id: u64,
-    #[topic]
-    pub merchant: Address,
-    pub payer: Address,
-    pub token_in: Address,
-    pub amount_in: i128,
-    pub fair_in: i128,
-    pub token_out: Address,
-    pub amount_out: i128,
-}
-
-#[contractevent]
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct InvoiceCancelled {
-    #[topic]
-    pub id: u64,
-}
+const MAX_PRICE_AGE: u64 = 3_600;
 
 #[contract]
 pub struct Tender;
@@ -63,40 +32,57 @@ impl Tender {
 
     // ---- admin ----
 
-    pub fn set_admin(env: Env, new_admin: Address) {
+    /// Two-step handover: the new admin must accept, so a typo can't lock the contract.
+    pub fn propose_admin(env: Env, new_admin: Address) {
         storage::admin(&env).require_auth();
-        storage::set_admin(&env, &new_admin);
+        storage::set_pending_admin(&env, &new_admin);
+        AdminProposed { admin: new_admin }.publish(&env);
+    }
+
+    pub fn accept_admin(env: Env) -> Result<(), Error> {
+        let pending = storage::pending_admin(&env).ok_or(Error::NoPendingAdmin)?;
+        pending.require_auth();
+        storage::set_admin(&env, &pending);
+        storage::clear_pending_admin(&env);
+        AdminChanged { admin: pending }.publish(&env);
+        Ok(())
     }
 
     pub fn set_guard(env: Env, guard: Guard) -> Result<(), Error> {
         storage::admin(&env).require_auth();
         check_guard(&guard)?;
         storage::set_guard(&env, &guard);
+        GuardSet::from(&guard).publish(&env);
         Ok(())
     }
 
     pub fn set_feed(env: Env, token: Address, oracle: Address, asset: Asset) {
         storage::admin(&env).require_auth();
-        storage::set_feed(&env, &token, &Feed { oracle, asset });
+        storage::set_feed(&env, &token, &Feed { oracle: oracle.clone(), asset: asset.clone() });
+        FeedSet { token, oracle, asset }.publish(&env);
     }
 
     pub fn remove_feed(env: Env, token: Address) {
         storage::admin(&env).require_auth();
         storage::remove_feed(&env, &token);
+        FeedRemoved { token }.publish(&env);
     }
 
     pub fn set_venue(env: Env, venue: Address, kind: VenueKind) {
         storage::admin(&env).require_auth();
         storage::set_venue(&env, &venue, kind);
+        VenueSet { venue, kind }.publish(&env);
     }
 
     pub fn remove_venue(env: Env, venue: Address) {
         storage::admin(&env).require_auth();
         storage::remove_venue(&env, &venue);
+        VenueRemoved { venue }.publish(&env);
     }
 
     pub fn upgrade(env: Env, wasm_hash: BytesN<32>) {
         storage::admin(&env).require_auth();
+        Upgraded { wasm_hash: wasm_hash.clone() }.publish(&env);
         env.deployer().update_current_contract(ContractExecutable::Wasm(wasm_hash));
     }
 
@@ -121,6 +107,11 @@ impl Tender {
         if expires_at != 0 && expires_at <= env.ledger().timestamp() {
             return Err(Error::InvoiceExpired);
         }
+        // Only admin-listed assets can be invoiced, so a look-alike token
+        // (e.g. "USDC" from another issuer) can't be used to fool payers.
+        if storage::feed(&env, &token).is_none() {
+            return Err(Error::UnsupportedToken);
+        }
         let id = storage::next_id(&env);
         storage::set_invoice(
             &env,
@@ -129,12 +120,12 @@ impl Tender {
                 merchant: merchant.clone(),
                 token: token.clone(),
                 amount,
-                reference,
+                reference: reference.clone(),
                 expires_at,
                 status: Status::Open,
             },
         );
-        InvoiceCreated { id, merchant, token, amount, expires_at }.publish(&env);
+        InvoiceCreated { id, merchant, token, amount, reference, expires_at }.publish(&env);
         Ok(id)
     }
 
@@ -183,17 +174,19 @@ impl Tender {
             return Err(Error::Slippage);
         }
 
+        // Close the invoice before any external call.
+        inv.status = Status::Paid;
+        storage::set_invoice(&env, id, &inv);
+
         let direct = token_in == inv.token;
         let spent = if direct {
             token::Client::new(&env, &inv.token).transfer(&payer, &inv.merchant, &inv.amount);
             inv.amount
         } else {
             let v = venue.as_ref().ok_or(Error::UnknownVenue)?;
-            swap_and_settle(&env, &inv, &payer, &token_in, v, q.amount_in)?
+            swap_and_settle(&env, &inv, &payer, &token_in, v, q.amount_in, max_in)?
         };
 
-        inv.status = Status::Paid;
-        storage::set_invoice(&env, id, &inv);
         storage::set_payment(
             &env,
             id,
@@ -226,6 +219,10 @@ impl Tender {
         storage::invoice(&env, id).ok_or(Error::InvoiceNotFound)
     }
 
+    pub fn invoice_count(env: Env) -> u64 {
+        storage::invoice_count(&env)
+    }
+
     pub fn payment(env: Env, id: u64) -> Option<Payment> {
         storage::payment(&env, id)
     }
@@ -248,7 +245,10 @@ impl Tender {
 }
 
 fn check_guard(guard: &Guard) -> Result<(), Error> {
-    if guard.max_deviation_bps > MAX_DEVIATION_BPS || guard.max_price_age == 0 {
+    if guard.max_deviation_bps > MAX_DEVIATION_BPS
+        || guard.max_price_age == 0
+        || guard.max_price_age > MAX_PRICE_AGE
+    {
         return Err(Error::InvalidGuard);
     }
     Ok(())
@@ -297,40 +297,41 @@ fn build_quote(env: &Env, inv: &Invoice, token_in: &Address, venue: Option<&Addr
     })
 }
 
+/// Pulls `max_in` (the amount the payer signed for) so small price moves between
+/// signing and inclusion don't break the payer's authorization. The venue may use
+/// at most `quoted_in`, which already passed the guard; the rest is refunded.
 fn swap_and_settle(
     env: &Env,
     inv: &Invoice,
     payer: &Address,
     token_in: &Address,
     venue: &Address,
-    amount_in: i128,
+    quoted_in: i128,
+    max_in: i128,
 ) -> Result<i128, Error> {
     let kind = storage::venue(env, venue).ok_or(Error::UnknownVenue)?;
     let me = env.current_contract_address();
     let tin = token::Client::new(env, token_in);
     let tout = token::Client::new(env, &inv.token);
 
-    tin.transfer(payer, &me, &amount_in);
+    tin.transfer(payer, &me, &max_in);
     let in_before = tin.balance(&me);
     let out_before = tout.balance(&me);
 
-    venue::swap_exact_out(env, kind, venue, token_in, &inv.token, inv.amount, amount_in)?;
+    venue::swap_exact_out(env, kind, venue, token_in, &inv.token, inv.amount, quoted_in)?;
 
     let received = tout.balance(&me) - out_before;
     if received < inv.amount {
         return Err(Error::ShortDelivery);
     }
     let spent = in_before - tin.balance(&me);
-    if spent > amount_in {
+    if spent > quoted_in {
         return Err(Error::Slippage);
     }
 
-    tout.transfer(&me, &inv.merchant, &inv.amount);
-    if amount_in > spent {
-        tin.transfer(&me, payer, &(amount_in - spent));
-    }
-    if received > inv.amount {
-        tout.transfer(&me, payer, &(received - inv.amount));
-    }
+    // Any over-delivery goes to the merchant: they hold a trustline for this
+    // token, the payer might not.
+    tout.transfer(&me, &inv.merchant, &received);
+    tin.transfer(&me, payer, &(max_in - spent));
     Ok(spent)
 }

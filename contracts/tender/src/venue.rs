@@ -25,6 +25,10 @@ pub fn quote_in(
         VenueKind::Aquarius => {
             let pool = AquariusPoolClient::new(env, venue);
             let (i, o) = pool_indexes(&pool, token_in, token_out)?;
+            // The estimate ignores the pool's kill switch; the swap does not.
+            if pool.get_is_killed_swap() {
+                return Err(Error::VenueUnavailable);
+            }
             match pool.try_estimate_swap_strict_receive(&i, &o, &(amount_out as u128)) {
                 Ok(Ok(v)) => i128::try_from(v).ok(),
                 _ => None,

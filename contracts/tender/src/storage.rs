@@ -1,14 +1,26 @@
 use crate::types::{DataKey, Feed, Guard, Invoice, Payment, VenueKind};
 use soroban_sdk::{Address, Env};
 
+// TTLs in ledgers (~5 s each). Rent is paid by whoever triggers the bump, so
+// records are kept a month instead of the network maximum (~180 days).
+const DAY: u32 = 17_280;
+const CONFIG_THRESHOLD: u32 = 30 * DAY;
+const CONFIG_TTL: u32 = 90 * DAY;
+const RECORD_THRESHOLD: u32 = 15 * DAY;
+const RECORD_TTL: u32 = 30 * DAY;
+
+// Only admin calls extend the instance: extending it also extends the contract
+// code, and that rent belongs to the operator (scripts/extend.sh), not to users.
 fn bump_instance(env: &Env) {
-    let max = env.storage().max_ttl();
-    env.storage().instance().extend_ttl(max / 2, max);
+    env.storage().instance().extend_ttl(CONFIG_THRESHOLD, CONFIG_TTL);
 }
 
 fn bump(env: &Env, key: &DataKey) {
-    let max = env.storage().max_ttl();
-    env.storage().persistent().extend_ttl(key, max / 2, max);
+    let (threshold, ttl) = match key {
+        DataKey::Invoice(_) | DataKey::Payment(_) => (RECORD_THRESHOLD, RECORD_TTL),
+        _ => (CONFIG_THRESHOLD, CONFIG_TTL),
+    };
+    env.storage().persistent().extend_ttl(key, threshold, ttl);
 }
 
 pub fn admin(env: &Env) -> Address {
@@ -18,6 +30,18 @@ pub fn admin(env: &Env) -> Address {
 
 pub fn set_admin(env: &Env, admin: &Address) {
     env.storage().instance().set(&DataKey::Admin, admin);
+}
+
+pub fn pending_admin(env: &Env) -> Option<Address> {
+    env.storage().instance().get(&DataKey::PendingAdmin)
+}
+
+pub fn set_pending_admin(env: &Env, admin: &Address) {
+    env.storage().instance().set(&DataKey::PendingAdmin, admin);
+}
+
+pub fn clear_pending_admin(env: &Env) {
+    env.storage().instance().remove(&DataKey::PendingAdmin);
 }
 
 pub fn guard(env: &Env) -> Guard {
@@ -31,8 +55,11 @@ pub fn set_guard(env: &Env, guard: &Guard) {
 pub fn next_id(env: &Env) -> u64 {
     let id: u64 = env.storage().instance().get(&DataKey::NextId).unwrap_or(1);
     env.storage().instance().set(&DataKey::NextId, &(id + 1));
-    bump_instance(env);
     id
+}
+
+pub fn invoice_count(env: &Env) -> u64 {
+    env.storage().instance().get::<_, u64>(&DataKey::NextId).unwrap_or(1) - 1
 }
 
 pub fn feed(env: &Env, token: &Address) -> Option<Feed> {
