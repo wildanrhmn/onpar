@@ -256,3 +256,12 @@
     margin-top: 72px;
   }
 }
+
+.shareSub a {
+  color: inherit;
+  text-underline-offset: 2px;
+}
+
+.shareSub a:hover {
+  color: var(--ink);
+}

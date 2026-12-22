@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import QRCode from "qrcode";
-import { TOKENS, tokenByContract } from "../config";
+import { explorerTx, REFERENCE_MAX_LENGTH, TOKENS, tokenByContract } from "../config/testnet";
 import { ConnectDialog } from "../components/ConnectDialog";
 import { Head, Intro } from "../components/Intro";
 import { InvoiceList, type Row } from "../components/InvoiceList";
@@ -9,13 +9,13 @@ import { Nav } from "../components/Nav";
 import { TokenSelect } from "../components/TokenSelect";
 import { toUnits } from "../lib/amount";
 import { addTrustlines, getBalances } from "../lib/chain";
-import { burstFrom } from "../lib/fluid";
+import { burstFrom } from "../effects/fluid";
 import { day, invoiceNumber } from "../lib/format";
 import { friendly } from "../lib/messages";
-import { gsap, reduceMotion } from "../lib/motion";
+import { gsap, reduceMotion } from "../effects/motion";
 import { cancelInvoice, createInvoice, invoicesOf } from "../lib/onpar";
-import { useTitle } from "../lib/useTitle";
-import { useWallet } from "../lib/wallet-context";
+import { useTitle } from "../hooks/useTitle";
+import { useWallet } from "../hooks/useWallet";
 import { Leg } from "../ui/Leg";
 import { Pill } from "../ui/Pill";
 import s from "./Merchant.module.css";
@@ -29,7 +29,7 @@ const EXPIRY = [
   { label: "Never", seconds: 0 },
 ];
 
-type Created = { id: bigint; url: string; expiresAt: bigint };
+type Created = { id: bigint; url: string; expiresAt: bigint; hash: string | null };
 
 export function Merchant() {
   useTitle("Payment links");
@@ -81,8 +81,9 @@ export function Merchant() {
             created={created}
             onCreated={(c, row) => {
               setCreated(c);
-              if (wallet) load(wallet.address, row).catch(() => {});
-              refresh().catch(() => {});
+              // The link exists either way; a failed refresh only delays the list and balances.
+              if (wallet) load(wallet.address, row).catch(console.error);
+              refresh().catch(console.error);
             }}
             onReset={() => setCreated(null)}
             onConnect={() => setConnecting(true)}
@@ -166,10 +167,10 @@ function CreateCard({ created, onCreated, onReset, onConnect }: CardProps) {
       }
       setBusy("Creating link");
       const expiresAt = expiry ? BigInt(Math.floor(Date.now() / 1000) + expiry) : 0n;
-      const { id } = await createInvoice(wallet, { token, amount: units, reference: reference.trim(), expiresAt });
+      const { id, hash } = await createInvoice(wallet, { token, amount: units, reference: reference.trim(), expiresAt });
       burstFrom(card.current);
       onCreated(
-        { id, url: `${location.origin}/pay/${id}`, expiresAt },
+        { id, url: `${location.origin}/pay/${id}`, expiresAt, hash: hash ?? null },
         { id, invoice: { merchant: wallet.address, token, amount: units, reference: reference.trim(), expires_at: expiresAt, status: { tag: "Open", values: undefined } } },
       );
       setAmount("");
@@ -216,7 +217,7 @@ function CreateCard({ created, onCreated, onReset, onConnect }: CardProps) {
               <input
                 value={reference}
                 onChange={(e) => setReference(e.target.value)}
-                maxLength={64}
+                maxLength={REFERENCE_MAX_LENGTH}
                 placeholder="Order or invoice number (optional)"
                 autoComplete="off"
               />
@@ -246,15 +247,18 @@ function CreateCard({ created, onCreated, onReset, onConnect }: CardProps) {
 
 function Share({ created, onReset }: { created: Created; onReset: () => void }) {
   const [qr, setQr] = useState("");
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<"yes" | "failed" | null>(null);
 
   useEffect(() => {
-    QRCode.toString(created.url, { type: "svg", margin: 0, errorCorrectionLevel: "M", color: { dark: "#0a0c14", light: "#0000" } }).then(setQr);
+    QRCode.toString(created.url, { type: "svg", margin: 0, errorCorrectionLevel: "M", color: { dark: "#0a0c14", light: "#0000" } }).then(
+      setQr,
+      console.error, // the link below still works without its QR code
+    );
   }, [created.url]);
 
   useEffect(() => {
     if (!copied) return;
-    const t = setTimeout(() => setCopied(false), 1600);
+    const t = setTimeout(() => setCopied(null), 1600);
     return () => clearTimeout(t);
   }, [copied]);
 
@@ -264,6 +268,14 @@ function Share({ created, onReset }: { created: Created; onReset: () => void }) 
         <p className={s.shareTitle}>Link ready</p>
         <p className={s.shareSub}>
           Invoice {invoiceNumber(created.id)} · {created.expiresAt ? `works until ${day(created.expiresAt)}` : "never expires"}
+          {created.hash && (
+            <>
+              {" · "}
+              <a href={explorerTx(created.hash)} target="_blank" rel="noreferrer">
+                transaction <span aria-hidden="true">↗</span>
+              </a>
+            </>
+          )}
         </p>
       </div>
       <div className={s.qr} role="img" aria-label="QR code for the payment link" dangerouslySetInnerHTML={{ __html: qr }} />
@@ -271,10 +283,10 @@ function Share({ created, onReset }: { created: Created; onReset: () => void }) 
         <code>{created.url.replace(/^https?:\/\//, "")}</code>
         <button
           type="button"
-          onClick={() => navigator.clipboard.writeText(created.url).then(() => setCopied(true))}
+          onClick={() => navigator.clipboard.writeText(created.url).then(() => setCopied("yes"), () => setCopied("failed"))}
           aria-live="polite"
         >
-          {copied ? "Copied" : "Copy"}
+          {copied === "yes" ? "Copied" : copied === "failed" ? "Select to copy" : "Copy"}
         </button>
       </div>
       <div className={s.actions}>

@@ -109,4 +109,5 @@ pub enum Error {
     UnsupportedToken = 15,
     NoPendingAdmin = 16,
     InvalidPrice = 17,
+    Overflow = 18,
 }

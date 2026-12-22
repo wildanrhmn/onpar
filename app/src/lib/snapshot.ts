@@ -1,6 +1,6 @@
 import { COMPARED_AMOUNT, deviationBps, withinGuard, type Check } from "./market";
 import { SNAPSHOT } from "./snapshot.data";
-import type { MainnetSymbol } from "../mainnet";
+import type { MainnetSymbol } from "../config/mainnet";
 
 export const SNAPSHOT_AT = new Date(SNAPSHOT.takenAt);
 
@@ -14,7 +14,7 @@ export function snapshotCheck(out: MainnetSymbol, pay: MainnetSymbol, amountOut:
     oldestPriceAt: c.oldestPriceAt,
     stale: false,
     routes: c.routes.map((r) => {
-      const route = { venue: r.venue, venueName: r.label, label: r.label };
+      const route = { venue: r.venue, label: r.label };
       if (r.amountIn === null) return route;
       const amountIn = BigInt(r.amountIn);
       const quote = {

@@ -1,6 +1,6 @@
 // Read-only: prices real mainnet routes the way Onpar's contract would, and says which it
 // would refuse. Nothing is signed or sent. Run with `npm run check:mainnet [amounts...]`.
-import { MAINNET, type MainnetSymbol } from "../src/mainnet.ts";
+import { MAINNET, type MainnetSymbol } from "../src/config/mainnet.ts";
 import { MAX_DEVIATION_BPS, MAX_PRICE_AGE, checkRoutes, marketServer, usdPrice } from "../src/lib/market.ts";
 
 const server = marketServer(process.env.MAINNET_RPC_URL);

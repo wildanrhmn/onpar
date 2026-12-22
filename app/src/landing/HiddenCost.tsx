@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { money } from "../lib/format";
 import { COMPARED_AMOUNT, COMPARED_PAIRS, MAX_DEVIATION_PCT, type Check } from "../lib/market";
-import { gsap, reduceMotion } from "../lib/motion";
-import { useComparison } from "../lib/useComparison";
+import { gsap, reduceMotion } from "../effects/motion";
+import { useComparison } from "../hooks/useComparison";
 import { TokenIcon } from "../ui/TokenChip";
 import { ParScale } from "./ParScale";
 import { overMarket, overpaid, signed } from "./scale";

@@ -1,13 +1,14 @@
 // Read-only pricing against Stellar mainnet: the oracle's fair price and each venue's real quote,
 // judged with the same rule the contract applies. Nothing is signed or sent.
 import { Account, Address, BASE_FEE, Contract, TransactionBuilder, nativeToScVal, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
-import { MAINNET, type MainnetSymbol } from "../mainnet.ts";
+import { MAINNET, type MainnetSymbol } from "../config/mainnet.ts";
+import network from "../config/testnet.json" with { type: "json" };
 import type { RouteQuote } from "./onpar.ts";
 
-// Same settings as the deployed guard (scripts/testnet.env).
-export const MAX_DEVIATION_BPS = 100n;
+// The deployed guard's settings, so a mainnet check judges routes exactly as the contract would.
+export const MAX_DEVIATION_BPS = BigInt(network.guard.max_deviation_bps);
 export const MAX_DEVIATION_PCT = Number(MAX_DEVIATION_BPS) / 100;
-export const MAX_PRICE_AGE = 900;
+export const MAX_PRICE_AGE = network.guard.max_price_age;
 
 // Simulation needs an existing source account; it is never signed for. This is Circle's USDC issuer.
 const source = new Account("GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN", "0");
@@ -93,7 +94,7 @@ export async function checkRoutes(server: rpc.Server, outSym: MainnetSymbol, inS
   const routes = await Promise.all(
     venuesBetween(inSym, outSym).map(async (v): Promise<RouteQuote> => {
       const amount = await venueQuote(server, v, tokenIn, tokenOut, amountOut);
-      const base = { venue: v.address, venueName: v.label, label: v.label };
+      const base = { venue: v.address, label: v.label };
       if (amount === null) return base;
       return {
         ...base,

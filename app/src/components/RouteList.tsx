@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from "react";
-import type { Token } from "../config";
+import type { Token } from "../config/testnet";
 import { money, overFair, signedPercent } from "../lib/format";
-import { gsap, reduceMotion } from "../lib/motion";
+import { gsap, reduceMotion } from "../effects/motion";
 import type { RouteQuote } from "../lib/onpar";
 import s from "./RouteList.module.css";
 

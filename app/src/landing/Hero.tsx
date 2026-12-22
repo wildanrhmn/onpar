@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
-import { gsap, reduceMotion, SplitText } from "../lib/motion";
+import { gsap, reduceMotion, SplitText } from "../effects/motion";
 import { PillLink } from "../ui/Pill";
 import { ParCheck } from "./ParCheck";
 import s from "./Hero.module.css";

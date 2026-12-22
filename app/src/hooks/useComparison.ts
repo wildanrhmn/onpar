@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { checkRoutes, COMPARED_AMOUNT, COMPARED_PAIRS, marketServer, type Check } from "./market";
-import { SNAPSHOT_AT, snapshotCheck } from "./snapshot";
+import { checkRoutes, COMPARED_AMOUNT, COMPARED_PAIRS, marketServer, type Check } from "../lib/market";
+import { SNAPSHOT_AT, snapshotCheck } from "../lib/snapshot";
 
 const server = marketServer();
 

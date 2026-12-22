@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { friendly } from "../lib/messages";
-import { useWallet } from "../lib/wallet-context";
+import { useWallet } from "../hooks/useWallet";
 import s from "./ConnectDialog.module.css";
 
 export function ConnectDialog({ open, onClose }: { open: boolean; onClose: () => void }) {

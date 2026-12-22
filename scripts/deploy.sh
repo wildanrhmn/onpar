@@ -3,7 +3,8 @@
 # Usage: scripts/deploy.sh [identity]   (identity defaults to "onpar-admin")
 set -euo pipefail
 cd "$(dirname "$0")/.."
-source scripts/testnet.env
+CONFIG=app/src/config/testnet.json   # the app reads the same file
+cfg() { jq -r "$1" "$CONFIG"; }
 
 ADMIN="${1:-onpar-admin}"
 NET=(--network testnet)
@@ -15,20 +16,23 @@ fi
 stellar contract build
 ID=$(stellar contract deploy --wasm target/wasm32v1-none/release/onpar.wasm \
   --source "$ADMIN" "${NET[@]}" -- \
-  --admin "$ADMIN" --guard "{\"max_deviation_bps\":$MAX_DEVIATION_BPS,\"max_price_age\":$MAX_PRICE_AGE}")
+  --admin "$ADMIN" --guard "$(jq -c .guard "$CONFIG")")
 echo "Onpar deployed: $ID"
 
 call() { stellar contract invoke --id "$ID" --source "$ADMIN" "${NET[@]}" -- "$@" >/dev/null; }
 
-call set_feed --token "$USDC" --oracle "$REFLECTOR_CEX" --asset '{"Other":"USDC"}'
-call set_feed --token "$EURC" --oracle "$REFLECTOR_CEX" --asset '{"Other":"EURC"}'
-call set_feed --token "$XLM" --oracle "$REFLECTOR_CEX" --asset '{"Other":"XLM"}'
-call set_venue --venue "$SOROSWAP_ROUTER" --kind '"Soroswap"'
-for pool in $AQUARIUS_POOLS; do
-  call set_venue --venue "$pool" --kind '"Aquarius"'
+# Reflector prices each token as Other(symbol), in USD.
+for symbol in $(cfg '.tokens[].symbol'); do
+  call set_feed --token "$(cfg ".tokens[] | select(.symbol == \"$symbol\") | .contract")" \
+    --oracle "$(cfg .oracle)" --asset "{\"Other\":\"$symbol\"}"
+done
+cfg '.venues[] | "\(.address) \(.kind)"' | while read -r venue kind; do
+  call set_venue --venue "$venue" --kind "\"$kind\""
 done
 
 echo "Configured feeds and venues."
-echo "ONPAR_CONTRACT=$ID"
+# Point the app at the new contract.
+jq --arg id "$ID" '.contract = $id' "$CONFIG" > "$CONFIG.tmp" && mv "$CONFIG.tmp" "$CONFIG"
+echo "Wrote the contract ID to $CONFIG"
 echo "Code and instance start with the network's minimum lifetime. To keep them longer:"
 echo "  scripts/extend.sh $ID $ADMIN [days]"

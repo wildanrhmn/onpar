@@ -1,20 +1,21 @@
 import NumberFlow from "@number-flow/react";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { TokenSelect } from "../components/TokenSelect";
-import type { Token } from "../config";
+import type { Token } from "../config/testnet";
 import { MAX_DEVIATION_PCT } from "../lib/market";
-import { gsap, reduceMotion } from "../lib/motion";
+import { gsap, reduceMotion } from "../effects/motion";
 import { bestRoute, type RouteQuote } from "../lib/onpar";
-import { useRouteCheck } from "../lib/useRouteCheck";
-import { MAINNET, type MainnetSymbol } from "../mainnet";
+import { useRouteCheck } from "../hooks/useRouteCheck";
+import { MAINNET, type MainnetSymbol } from "../config/mainnet";
 import { ParScale } from "./ParScale";
 import { asked, overBy, signed } from "./scale";
 import s from "./ParCheck.module.css";
 
-const TOKENS: Token[] = Object.entries(MAINNET.tokens).map(([symbol, t]) => ({ symbol, ...t, classic: null }));
-const SETTLE = TOKENS.filter((t) => t.symbol !== "XLM");
-const bySymbol = (sym: string) => TOKENS.find((t) => t.symbol === sym)!;
-const symbolOf = (contract: string) => TOKENS.find((t) => t.contract === contract)!.symbol as MainnetSymbol;
+// Mainnet tokens in the shape TokenSelect takes; the landing only reads prices, so no classic asset is needed.
+const MAINNET_TOKENS: Token[] = Object.entries(MAINNET.tokens).map(([symbol, t]) => ({ symbol, ...t, classic: null }));
+const SETTLE = MAINNET_TOKENS.filter((t) => t.symbol !== "XLM");
+const bySymbol = (sym: string) => MAINNET_TOKENS.find((t) => t.symbol === sym)!;
+const symbolOf = (contract: string) => MAINNET_TOKENS.find((t) => t.contract === contract)!.symbol as MainnetSymbol;
 
 /** The hero's working check: real mainnet quotes, each placed against the market price. */
 export function ParCheck() {
@@ -66,7 +67,7 @@ export function ParCheck() {
         </div>
         <div className={s.payRow}>
           <span className={s.label}>Customer pays with</span>
-          <TokenSelect value={bySymbol(pay).contract} tokens={TOKENS.filter((t) => t.symbol !== out)} balances={null} onChange={(c) => setPay(symbolOf(c))} />
+          <TokenSelect value={bySymbol(pay).contract} tokens={MAINNET_TOKENS.filter((t) => t.symbol !== out)} balances={null} onChange={(c) => setPay(symbolOf(c))} />
         </div>
       </div>
 

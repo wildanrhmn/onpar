@@ -2,7 +2,7 @@ import { Keypair, contract } from "@stellar/stellar-sdk";
 import { StellarWalletsKit } from "@creit.tech/stellar-wallets-kit/sdk";
 import { defaultModules } from "@creit.tech/stellar-wallets-kit/modules/utils";
 import { Networks } from "@creit.tech/stellar-wallets-kit/types";
-import { FRIENDBOT_URL, NETWORK_PASSPHRASE } from "../config";
+import { FRIENDBOT_URL, NETWORK_PASSPHRASE } from "../config/testnet";
 
 export interface Wallet {
   kind: "burner" | "extension";

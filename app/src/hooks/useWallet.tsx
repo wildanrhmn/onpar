@@ -1,8 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { TOKENS } from "../config";
-import { addTrustlines, getBalances, type Balances } from "./chain";
-import { buyTestUsdc } from "./testFunds";
-import { connectExtension, createBurner, forgetBurner, fundWithFriendbot, loadBurner, type Wallet } from "./wallet";
+import { TOKENS } from "../config/testnet";
+import { addTrustlines, getBalances, type Balances } from "../lib/chain";
+import { buyTestUsdc } from "../lib/testFunds";
+
+/** 50 XLM, swapped for test USDC when a demo wallet asks for funds. */
+const DEMO_XLM_TO_SWAP = 500_000_000n;
+import { connectExtension, createBurner, forgetBurner, fundWithFriendbot, loadBurner, type Wallet } from "../lib/wallet";
 
 interface WalletState {
   wallet: Wallet | null;
@@ -52,7 +55,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         const current = await getBalances(wallet.address);
         const missing = TOKENS.filter((t) => t.classic && current[t.symbol] === null);
         if (missing.length) await addTrustlines(wallet, missing);
-        await buyTestUsdc(wallet, 500_000_000n);
+        await buyTestUsdc(wallet, DEMO_XLM_TO_SWAP);
         await refresh();
       },
       refresh,

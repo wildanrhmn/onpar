@@ -11,12 +11,15 @@ mod venue;
 mod test;
 
 use events::*;
-use soroban_sdk::{contract, contractimpl, token, Address, BytesN, ContractExecutable, Env, String};
+use soroban_sdk::{
+    contract, contractimpl, token, Address, BytesN, ContractExecutable, Env, String,
+};
 pub use types::*;
 
 const MAX_REFERENCE_LEN: u32 = 64;
-const MAX_DEVIATION_BPS: u32 = 2_000;
-const MAX_PRICE_AGE: u64 = 3_600;
+// The loosest guard an admin may set: 20% over fair, prices up to an hour old.
+const GUARD_DEVIATION_CAP_BPS: u32 = 2_000;
+const GUARD_PRICE_AGE_CAP: u64 = 3_600;
 
 #[contract]
 pub struct Onpar;
@@ -58,8 +61,20 @@ impl Onpar {
 
     pub fn set_feed(env: Env, token: Address, oracle: Address, asset: Asset) {
         storage::admin(&env).require_auth();
-        storage::set_feed(&env, &token, &Feed { oracle: oracle.clone(), asset: asset.clone() });
-        FeedSet { token, oracle, asset }.publish(&env);
+        storage::set_feed(
+            &env,
+            &token,
+            &Feed {
+                oracle: oracle.clone(),
+                asset: asset.clone(),
+            },
+        );
+        FeedSet {
+            token,
+            oracle,
+            asset,
+        }
+        .publish(&env);
     }
 
     pub fn remove_feed(env: Env, token: Address) {
@@ -82,8 +97,12 @@ impl Onpar {
 
     pub fn upgrade(env: Env, wasm_hash: BytesN<32>) {
         storage::admin(&env).require_auth();
-        Upgraded { wasm_hash: wasm_hash.clone() }.publish(&env);
-        env.deployer().update_current_contract(ContractExecutable::Wasm(wasm_hash));
+        Upgraded {
+            wasm_hash: wasm_hash.clone(),
+        }
+        .publish(&env);
+        env.deployer()
+            .update_current_contract(ContractExecutable::Wasm(wasm_hash));
     }
 
     // ---- merchant ----
@@ -125,7 +144,15 @@ impl Onpar {
                 status: Status::Open,
             },
         );
-        InvoiceCreated { id, merchant, token, amount, reference, expires_at }.publish(&env);
+        InvoiceCreated {
+            id,
+            merchant,
+            token,
+            amount,
+            reference,
+            expires_at,
+        }
+        .publish(&env);
         Ok(id)
     }
 
@@ -145,7 +172,12 @@ impl Onpar {
 
     /// What paying invoice `id` with `token_in` through `venue` costs right now,
     /// and how that compares to the oracle-fair amount.
-    pub fn quote(env: Env, id: u64, token_in: Address, venue: Option<Address>) -> Result<Quote, Error> {
+    pub fn quote(
+        env: Env,
+        id: u64,
+        token_in: Address,
+        venue: Option<Address>,
+    ) -> Result<Quote, Error> {
         let inv = open_invoice(&env, id)?;
         build_quote(&env, &inv, &token_in, venue.as_ref())
     }
@@ -179,9 +211,9 @@ impl Onpar {
         storage::set_invoice(&env, id, &inv);
 
         let direct = token_in == inv.token;
-        let spent = if direct {
+        let (spent, received) = if direct {
             token::Client::new(&env, &inv.token).transfer(&payer, &inv.merchant, &inv.amount);
-            inv.amount
+            (inv.amount, inv.amount)
         } else {
             let v = venue.as_ref().ok_or(Error::UnknownVenue)?;
             swap_and_settle(&env, &inv, &payer, &token_in, v, q.amount_in, max_in)?
@@ -207,7 +239,7 @@ impl Onpar {
             amount_in: spent,
             fair_in: q.fair_in,
             token_out: inv.token,
-            amount_out: inv.amount,
+            amount_out: received,
         }
         .publish(&env);
         Ok(spent)
@@ -245,9 +277,9 @@ impl Onpar {
 }
 
 fn check_guard(guard: &Guard) -> Result<(), Error> {
-    if guard.max_deviation_bps > MAX_DEVIATION_BPS
+    if guard.max_deviation_bps > GUARD_DEVIATION_CAP_BPS
         || guard.max_price_age == 0
-        || guard.max_price_age > MAX_PRICE_AGE
+        || guard.max_price_age > GUARD_PRICE_AGE_CAP
     {
         return Err(Error::InvalidGuard);
     }
@@ -265,7 +297,12 @@ fn open_invoice(env: &Env, id: u64) -> Result<Invoice, Error> {
     Ok(inv)
 }
 
-fn build_quote(env: &Env, inv: &Invoice, token_in: &Address, venue: Option<&Address>) -> Result<Quote, Error> {
+fn build_quote(
+    env: &Env,
+    inv: &Invoice,
+    token_in: &Address,
+    venue: Option<&Address>,
+) -> Result<Quote, Error> {
     if *token_in == inv.token {
         return Ok(Quote {
             amount_in: inv.amount,
@@ -300,6 +337,7 @@ fn build_quote(env: &Env, inv: &Invoice, token_in: &Address, venue: Option<&Addr
 /// Pulls `max_in` (the amount the payer signed for) so small price moves between
 /// signing and inclusion don't break the payer's authorization. The venue may use
 /// at most `quoted_in`, which already passed the guard; the rest is refunded.
+/// Returns what the payer spent and what the merchant received.
 fn swap_and_settle(
     env: &Env,
     inv: &Invoice,
@@ -308,7 +346,7 @@ fn swap_and_settle(
     venue: &Address,
     quoted_in: i128,
     max_in: i128,
-) -> Result<i128, Error> {
+) -> Result<(i128, i128), Error> {
     let kind = storage::venue(env, venue).ok_or(Error::UnknownVenue)?;
     let me = env.current_contract_address();
     let tin = token::Client::new(env, token_in);
@@ -318,7 +356,9 @@ fn swap_and_settle(
     let in_before = tin.balance(&me);
     let out_before = tout.balance(&me);
 
-    venue::swap_exact_out(env, kind, venue, token_in, &inv.token, inv.amount, quoted_in)?;
+    venue::swap_exact_out(
+        env, kind, venue, token_in, &inv.token, inv.amount, quoted_in,
+    )?;
 
     let received = tout.balance(&me) - out_before;
     if received < inv.amount {
@@ -333,5 +373,5 @@ fn swap_and_settle(
     // token, the payer might not.
     tout.transfer(&me, &inv.merchant, &received);
     tin.transfer(&me, payer, &(max_in - spent));
-    Ok(spent)
+    Ok((spent, received))
 }

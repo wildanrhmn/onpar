@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, type ReactNode } from "react";
-import { gsap, reduceMotion, revealHeadline } from "../lib/motion";
+import { gsap, reduceMotion, revealHeadline } from "../effects/motion";
 import s from "./Intro.module.css";
 
 /** Plays the page entrance each time the page changes phase (loading → open → paid). */
@@ -27,13 +27,13 @@ export function Intro({ phase, children }: { phase: string; children: ReactNode 
   );
 }
 
-type HeadProps = { kicker?: string; title: string; dim: string; sub?: string; id?: string; size?: "page" | "hero" };
+type HeadProps = { kicker?: string; title: string; dim: string; sub?: string };
 
-export function Head({ kicker, title, dim, sub, id, size = "page" }: HeadProps) {
+export function Head({ kicker, title, dim, sub }: HeadProps) {
   return (
     <header className={s.head}>
       {kicker && <p className={s.kicker} data-intro="kicker">{kicker}</p>}
-      <h1 id={id} className={`${s.title} ${size === "hero" ? s.hero : ""}`}>
+      <h1 className={s.title}>
         <span data-line>{title}</span> <span data-line className={s.dim}>{dim}</span>
       </h1>
       {sub && <p className={s.sub} data-intro="sub">{sub}</p>}

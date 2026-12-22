@@ -1,6 +1,6 @@
 import { contract, rpc } from "@stellar/stellar-sdk";
 import { Client, type Guard, type Invoice, type Payment, type Quote } from "../contract/onpar";
-import { NETWORK_PASSPHRASE, RPC_URL, ONPAR_CONTRACT, VENUES, venuesFor } from "../config";
+import { NETWORK_PASSPHRASE, RPC_URL, ONPAR_CONTRACT, venuesFor } from "../config/testnet";
 import { withBuffer } from "./amount";
 import { txHash } from "./chain";
 import { explain } from "./messages";
@@ -59,8 +59,19 @@ export async function invoiceCount(): Promise<bigint> {
 export async function invoicesOf(merchant: string, scan = 50): Promise<{ id: bigint; invoice: Invoice; payment?: Payment }[]> {
   const count = await invoiceCount();
   const ids = Array.from({ length: Math.min(Number(count), scan) }, (_, i) => count - BigInt(i));
-  const found = await Promise.allSettled(ids.map(async (id) => ({ id, invoice: await getInvoice(id) })));
-  const mine = found.flatMap((r) => (r.status === "fulfilled" && r.value.invoice.merchant === merchant ? [r.value] : []));
+  // Records past their rent are gone for good; skip those, but let any other failure surface.
+  const found = await Promise.all(
+    ids.map((id) =>
+      getInvoice(id).then(
+        (invoice) => ({ id, invoice }),
+        (e) => {
+          if (explain(e) === "InvoiceNotFound") return null;
+          throw e;
+        },
+      ),
+    ),
+  );
+  const mine = found.filter((r): r is NonNullable<typeof r> => r !== null && r.invoice.merchant === merchant);
   return Promise.all(
     mine.map(async (m) => ({ ...m, payment: m.invoice.status.tag === "Paid" ? await getPayment(m.id) : undefined })),
   );
@@ -90,7 +101,6 @@ export async function createInvoice(
 
 export interface RouteQuote {
   venue: string | null; // null = pay in the invoice token directly
-  venueName: string;
   label: string;
   quote?: Quote;
   error?: string;
@@ -101,8 +111,8 @@ export async function quoteRoutes(id: bigint, invoiceToken: string, tokenIn: str
   const client = onparClient();
   const routes =
     tokenIn === invoiceToken
-      ? [{ venue: null, venueName: "Direct transfer", label: "Direct" }]
-      : venuesFor(tokenIn, invoiceToken).map((v) => ({ venue: v.address as string | null, venueName: v.name, label: v.label }));
+      ? [{ venue: null, label: "Direct" }]
+      : venuesFor(tokenIn, invoiceToken).map((v) => ({ venue: v.address as string | null, label: v.label }));
   return Promise.all(
     routes.map(async (r) => {
       try {
@@ -151,6 +161,3 @@ export async function payInvoice(
   const sent = await tx.send();
   return { spent: unwrap(sent.result), maxIn, hash: txHash(sent) };
 }
-
-export const venueName = (address?: string) =>
-  address ? VENUES.find((v) => v.address === address)?.name ?? address : "Direct transfer";

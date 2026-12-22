@@ -2,7 +2,7 @@ import "./tokens.css";
 import { Facts } from "./Facts";
 import { Hero } from "./Hero";
 import { HiddenCost } from "./HiddenCost";
-import { useTitle } from "../lib/useTitle";
+import { useTitle } from "../hooks/useTitle";
 import { LandingNav } from "./LandingNav";
 
 export function Landing() {

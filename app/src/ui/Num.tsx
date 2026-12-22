@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
-import { gsap, reduceMotion } from "../lib/motion";
+import { gsap, reduceMotion } from "../effects/motion";
 
 /** A number that counts to its new value instead of jumping. `value` is already formatted. */
 export function Num({ value, className }: { value: string; className?: string }) {

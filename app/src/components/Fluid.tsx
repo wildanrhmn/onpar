@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
-import { startFluid } from "../lib/fluid";
-import { gsap, reduceMotion } from "../lib/motion";
+import { startFluid } from "../effects/fluid";
+import { gsap, reduceMotion } from "../effects/motion";
 import s from "./Fluid.module.css";
 
 const OPTIONS = { background: "#ffffff", palette: ["#9cf2d3", "#5ee4b8", "#7cc7ff"], strength: 0.55 };

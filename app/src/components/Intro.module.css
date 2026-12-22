@@ -29,11 +29,6 @@
 }
 
 /* The landing headline runs a size up. */
-.hero {
-  margin-top: 0;
-  font-size: clamp(42px, 6.6vw, 84px);
-}
-
 .title [data-line] {
   display: block;
 }

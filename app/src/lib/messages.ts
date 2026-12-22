@@ -1,4 +1,7 @@
+import { REFERENCE_MAX_LENGTH, TOKENS } from "../config/testnet";
 import { Errors } from "../contract/onpar";
+
+const listOf = (items: string[]) => items.join(", ").replace(/, ([^,]*)$/, " or $1");
 
 const FRIENDLY: Record<string, string> = {
   InvoiceNotFound: "This invoice doesn't exist. Check the link with whoever sent it.",
@@ -11,10 +14,12 @@ const FRIENDLY: Record<string, string> = {
   NoFeed: "This currency can't be priced right now.",
   VenueUnavailable: "This route has no liquidity right now.",
   UnknownVenue: "This route isn't supported.",
+  TokenNotInPool: "This exchange doesn't trade this pair. Try another route.",
   InvalidPrice: "The market price looks wrong, so nothing was paid. Try again shortly.",
   InvalidAmount: "Enter an amount above zero.",
-  ReferenceTooLong: "Keep the reference under 64 characters.",
-  UnsupportedToken: "Invoices can only be issued in USDC or EURC.",
+  Overflow: "That amount is too large to price. Try a smaller one.",
+  ReferenceTooLong: `Keep the reference to ${REFERENCE_MAX_LENGTH} characters or fewer.`,
+  UnsupportedToken: `Invoices can only be issued in ${listOf(TOKENS.filter((t) => t.classic).map((t) => t.symbol))}.`,
 };
 
 /** A sentence a payer or merchant can act on, for any error the app can hit. */

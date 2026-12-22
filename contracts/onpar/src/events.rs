@@ -78,7 +78,10 @@ pub struct GuardSet {
 
 impl From<&Guard> for GuardSet {
     fn from(g: &Guard) -> Self {
-        GuardSet { max_deviation_bps: g.max_deviation_bps, max_price_age: g.max_price_age }
+        GuardSet {
+            max_deviation_bps: g.max_deviation_bps,
+            max_price_age: g.max_price_age,
+        }
     }
 }
 

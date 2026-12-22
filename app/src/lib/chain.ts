@@ -1,5 +1,6 @@
-import { Asset, BASE_FEE, Horizon, Operation, TransactionBuilder, rpc, contract } from "@stellar/stellar-sdk";
-import { HORIZON_URL, NETWORK_PASSPHRASE, RPC_URL, TOKENS, type Token } from "../config";
+import { Asset, BASE_FEE, Horizon, NotFoundError, Operation, TransactionBuilder, rpc, contract } from "@stellar/stellar-sdk";
+import { HORIZON_URL, NETWORK_PASSPHRASE, RPC_URL, TOKENS, type Token } from "../config/testnet";
+import { toUnits } from "./amount";
 import type { Wallet } from "./wallet";
 
 export const rpcServer = new rpc.Server(RPC_URL);
@@ -7,14 +8,15 @@ const horizon = new Horizon.Server(HORIZON_URL);
 
 export type Balances = Record<string, bigint | null>; // null = no trustline / account
 
-/** Balances for the app's tokens, from Horizon. Missing account => all null. */
+/** Balances for the app's tokens, from Horizon. An account that doesn't exist yet holds nothing. */
 export async function getBalances(address: string): Promise<Balances> {
   const out: Balances = Object.fromEntries(TOKENS.map((t) => [t.symbol, null]));
   let account;
   try {
     account = await horizon.loadAccount(address);
-  } catch {
-    return out;
+  } catch (e) {
+    if (e instanceof NotFoundError) return out;
+    throw e;
   }
   for (const b of account.balances) {
     const t = TOKENS.find((tok) =>
@@ -22,7 +24,7 @@ export async function getBalances(address: string): Promise<Balances> {
         ? tok.classic === null
         : "asset_code" in b && tok.classic?.code === b.asset_code && tok.classic.issuer === b.asset_issuer,
     );
-    if (t) out[t.symbol] = BigInt(b.balance.replace(".", ""));
+    if (t) out[t.symbol] = toUnits(b.balance, t.decimals);
   }
   return out;
 }

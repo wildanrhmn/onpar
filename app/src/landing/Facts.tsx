@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from "react";
-import { gsap, reduceMotion } from "../lib/motion";
+import { gsap, reduceMotion } from "../effects/motion";
 import { MAX_DEVIATION_PCT, MAX_PRICE_AGE } from "../lib/market";
-import { MAINNET } from "../mainnet";
+import { MAINNET } from "../config/mainnet";
 import p from "./panel.module.css";
 import s from "./Facts.module.css";
 

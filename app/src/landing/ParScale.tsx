@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from "react";
 import { MAX_DEVIATION_PCT } from "../lib/market";
-import { gsap, reduceMotion } from "../lib/motion";
+import { gsap, reduceMotion } from "../effects/motion";
 import type { RouteQuote } from "../lib/onpar";
 import { BREAK, LIMIT, overBy, PAR, pct, place } from "./scale";
 import s from "./ParScale.module.css";

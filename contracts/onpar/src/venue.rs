@@ -85,8 +85,12 @@ fn pool_indexes(
     token_out: &Address,
 ) -> Result<(u32, u32), Error> {
     let tokens = pool.get_tokens();
-    let i = tokens.first_index_of(token_in).ok_or(Error::TokenNotInPool)?;
-    let o = tokens.first_index_of(token_out).ok_or(Error::TokenNotInPool)?;
+    let i = tokens
+        .first_index_of(token_in)
+        .ok_or(Error::TokenNotInPool)?;
+    let o = tokens
+        .first_index_of(token_out)
+        .ok_or(Error::TokenNotInPool)?;
     Ok((i, o))
 }
 

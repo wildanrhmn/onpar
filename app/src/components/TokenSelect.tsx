@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from "react";
-import { TOKENS, type Token } from "../config";
+import { useCallback, useRef, useState } from "react";
+import { TOKENS, type Token } from "../config/testnet";
 import type { Balances } from "../lib/chain";
 import { money } from "../lib/format";
 import { TokenIcon } from "../ui/TokenChip";
+import { useDismiss } from "../hooks/useDismiss";
 import s from "./TokenSelect.module.css";
 
 type Props = { value: string; onChange: (contract: string) => void; balances: Balances | null; disabled?: boolean; tokens?: Token[]; label?: string };
@@ -11,20 +12,10 @@ type Props = { value: string; onChange: (contract: string) => void; balances: Ba
 export function TokenSelect({ value, onChange, balances, disabled, tokens = TOKENS, label = "Pay with" }: Props) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  const closeMenu = useCallback(() => setOpen(false), []);
   const current = tokens.find((t) => t.contract === value)!;
 
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: Event) => {
-      if (e instanceof KeyboardEvent ? e.key === "Escape" : !box.current?.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener("pointerdown", close);
-    document.addEventListener("keydown", close);
-    return () => {
-      document.removeEventListener("pointerdown", close);
-      document.removeEventListener("keydown", close);
-    };
-  }, [open]);
+  useDismiss(box, open, closeMenu);
 
   return (
     <div className={s.box} ref={box}>

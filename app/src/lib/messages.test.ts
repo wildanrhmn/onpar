@@ -1,3 +1,4 @@
+import { Errors } from "../contract/onpar";
 import { describe, expect, it } from "vitest";
 import { explain, friendly } from "./messages";
 
@@ -27,5 +28,18 @@ describe("friendly", () => {
   it("uses the caller's fallback for unknown errors", () => {
     expect(friendly(new Error("boom"))).toMatch(/nothing was paid/);
     expect(friendly(new Error("boom"), "The link wasn't created.")).toBe("The link wasn't created.");
+  });
+});
+
+describe("contract errors", () => {
+  // Only the operator can hit these, from the CLI.
+  const adminOnly = new Set(["InvalidGuard", "NoPendingAdmin"]);
+
+  it("each has its own sentence for payers and merchants", () => {
+    for (const [code, { message }] of Object.entries(Errors)) {
+      if (adminOnly.has(message)) continue;
+      const text = friendly(new Error(`HostError: Error(Contract, #${code})`), "fallback");
+      expect(text, message).not.toBe("fallback");
+    }
   });
 });

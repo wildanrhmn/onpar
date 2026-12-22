@@ -1,10 +1,11 @@
 import { contract } from "@stellar/stellar-sdk";
-import { NETWORK_PASSPHRASE, RPC_URL, TOKENS, VENUES } from "../config";
+import { NETWORK_PASSPHRASE, RPC_URL, tokenBySymbol, VENUES } from "../config/testnet";
 import { txHash } from "./chain";
 import type { Wallet } from "./wallet";
 
-const [USDC, , XLM] = TOKENS;
-const ROUTER = VENUES[0].address;
+const USDC = tokenBySymbol("USDC");
+const XLM = tokenBySymbol("XLM");
+const ROUTER = VENUES.find((v) => v.kind === "Soroswap")!.address;
 
 /**
  * Testnet helper: swaps XLM for Circle testnet USDC on Soroswap so a fresh

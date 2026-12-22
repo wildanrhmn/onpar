@@ -86,3 +86,17 @@
   text-align: right;
   overflow-wrap: anywhere;
 }
+
+.proof {
+  display: block;
+  padding: 14px 20px 18px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink-2);
+  text-decoration: none;
+}
+
+.proof:hover {
+  color: var(--ink);
+}

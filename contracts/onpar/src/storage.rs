@@ -12,7 +12,9 @@ const RECORD_TTL: u32 = 30 * DAY;
 // Only admin calls extend the instance: extending it also extends the contract
 // code, and that rent belongs to the operator (scripts/extend.sh), not to users.
 fn bump_instance(env: &Env) {
-    env.storage().instance().extend_ttl(CONFIG_THRESHOLD, CONFIG_TTL);
+    env.storage()
+        .instance()
+        .extend_ttl(CONFIG_THRESHOLD, CONFIG_TTL);
 }
 
 fn bump(env: &Env, key: &DataKey) {
@@ -59,7 +61,11 @@ pub fn next_id(env: &Env) -> u64 {
 }
 
 pub fn invoice_count(env: &Env) -> u64 {
-    env.storage().instance().get::<_, u64>(&DataKey::NextId).unwrap_or(1) - 1
+    env.storage()
+        .instance()
+        .get::<_, u64>(&DataKey::NextId)
+        .unwrap_or(1)
+        - 1
 }
 
 pub fn feed(env: &Env, token: &Address) -> Option<Feed> {
@@ -78,7 +84,9 @@ pub fn set_feed(env: &Env, token: &Address, feed: &Feed) {
 }
 
 pub fn remove_feed(env: &Env, token: &Address) {
-    env.storage().persistent().remove(&DataKey::Feed(token.clone()));
+    env.storage()
+        .persistent()
+        .remove(&DataKey::Feed(token.clone()));
 }
 
 pub fn venue(env: &Env, venue: &Address) -> Option<VenueKind> {
@@ -97,7 +105,9 @@ pub fn set_venue(env: &Env, venue: &Address, kind: VenueKind) {
 }
 
 pub fn remove_venue(env: &Env, venue: &Address) {
-    env.storage().persistent().remove(&DataKey::Venue(venue.clone()));
+    env.storage()
+        .persistent()
+        .remove(&DataKey::Venue(venue.clone()));
 }
 
 pub fn invoice(env: &Env, id: u64) -> Option<Invoice> {
@@ -116,7 +126,12 @@ pub fn set_invoice(env: &Env, id: u64, invoice: &Invoice) {
 }
 
 pub fn payment(env: &Env, id: u64) -> Option<Payment> {
-    env.storage().persistent().get(&DataKey::Payment(id))
+    let key = DataKey::Payment(id);
+    let payment = env.storage().persistent().get(&key);
+    if payment.is_some() {
+        bump(env, &key);
+    }
+    payment
 }
 
 pub fn set_payment(env: &Env, id: u64, payment: &Payment) {

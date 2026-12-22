@@ -1,9 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { tokenByContract } from "../config";
+import { tokenByContract } from "../config/testnet";
 import { day, invoiceNumber, money } from "../lib/format";
 import { friendly } from "../lib/messages";
-import { gsap, reduceMotion } from "../lib/motion";
+import { gsap, reduceMotion } from "../effects/motion";
 import type { Invoice, Payment } from "../lib/onpar";
 import s from "./InvoiceList.module.css";
 
@@ -61,12 +61,12 @@ function InvoiceRow({ row, status, fresh, onCancel }: { row: Row; status: string
   const paidWith = payment && tokenByContract(payment.token_in);
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<"yes" | "failed" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!copied) return;
-    const timer = setTimeout(() => setCopied(false), 1600);
+    const timer = setTimeout(() => setCopied(null), 1600);
     return () => clearTimeout(timer);
   }, [copied]);
 
@@ -112,8 +112,8 @@ function InvoiceRow({ row, status, fresh, onCancel }: { row: Row; status: string
       <span className={s.actions}>
         {status === "Open" && !confirm && (
           <>
-            <button type="button" onClick={() => navigator.clipboard.writeText(`${location.origin}/pay/${id}`).then(() => setCopied(true))} aria-live="polite">
-              {copied ? "Copied" : "Copy link"}
+            <button type="button" onClick={() => navigator.clipboard.writeText(`${location.origin}/pay/${id}`).then(() => setCopied("yes"), () => setCopied("failed"))} aria-live="polite">
+              {copied === "yes" ? "Copied" : copied === "failed" ? "Couldn't copy" : "Copy link"}
             </button>
             <button type="button" onClick={() => setConfirm(true)}>Cancel</button>
           </>

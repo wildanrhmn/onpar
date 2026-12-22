@@ -33,12 +33,12 @@ fn rescale(value: i128, from: u32, to: u32) -> Result<i128, Error> {
     if from > to {
         Ok(value / pow10(from - to)?)
     } else {
-        value.checked_mul(pow10(to - from)?).ok_or(Error::InvalidAmount)
+        value.checked_mul(pow10(to - from)?).ok_or(Error::Overflow)
     }
 }
 
 fn pow10(exp: u32) -> Result<i128, Error> {
-    10i128.checked_pow(exp).ok_or(Error::InvalidAmount)
+    10i128.checked_pow(exp).ok_or(Error::Overflow)
 }
 
 /// Input amount that is worth exactly `amount_out` at oracle prices (rounded up).
@@ -58,9 +58,9 @@ pub fn fair_amount_in(
     let num = amount_out
         .checked_mul(price_out)
         .and_then(|v| v.checked_mul(scale_num))
-        .ok_or(Error::InvalidAmount)?;
-    let den = price_in.checked_mul(scale_den).ok_or(Error::InvalidAmount)?;
-    Ok(num.checked_add(den - 1).ok_or(Error::InvalidAmount)? / den)
+        .ok_or(Error::Overflow)?;
+    let den = price_in.checked_mul(scale_den).ok_or(Error::Overflow)?;
+    Ok(num.checked_add(den - 1).ok_or(Error::Overflow)? / den)
 }
 
 /// How much more than fair the payer would spend, in basis points (negative = better than fair).

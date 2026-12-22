@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { toUnits } from "./amount";
-import { checkRoutes, marketServer, type Check } from "./market";
-import { SNAPSHOT_AT, snapshotCheck } from "./snapshot";
-import type { MainnetSymbol } from "../mainnet";
+import { toUnits } from "../lib/amount";
+import { checkRoutes, marketServer, type Check } from "../lib/market";
+import { SNAPSHOT_AT, snapshotCheck } from "../lib/snapshot";
+import type { MainnetSymbol } from "../config/mainnet";
 
 const REFRESH_MS = 30_000;
 const server = marketServer();

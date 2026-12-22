@@ -1,0 +1,25 @@
+{
+  "contract": "CCGLRK4HCQFORETXOP5BJU52PYYSMPCDTXARJKN6JVAH77ZYJ4KBAQOL",
+  "guard": { "max_deviation_bps": 100, "max_price_age": 900 },
+  "oracle": "CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63",
+  "tokens": [
+    {
+      "symbol": "USDC",
+      "contract": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+      "decimals": 7,
+      "classic": { "code": "USDC", "issuer": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5" }
+    },
+    {
+      "symbol": "EURC",
+      "contract": "CCUUDM434BMZMYWYDITHFXHDMIVTGGD6T2I5UKNX5BSLXLW7HVR4MCGZ",
+      "decimals": 7,
+      "classic": { "code": "EURC", "issuer": "GB3Q6QDZYTHWT7E5PVS3W7FUT5GVAFC5KSZFFLPU25GO7VTC3NM2ZTVO" }
+    },
+    { "symbol": "XLM", "contract": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC", "decimals": 7, "classic": null }
+  ],
+  "venues": [
+    { "kind": "Soroswap", "address": "CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD", "label": "Soroswap", "pair": [] },
+    { "kind": "Aquarius", "address": "CCX7WC4S6KDBSRGVIFZN5VCZPPNIU5L5MMSHZPSAM3H6YQMRWOJCAI2P", "label": "Aquarius", "pair": ["USDC", "EURC"] },
+    { "kind": "Aquarius", "address": "CAYBMZYJCOMMOHOGOGBK7ANIKF3JPZAL4D7SWAPVPHC4WBMOUT5DJN5B", "label": "Aquarius", "pair": ["USDC", "XLM"] }
+  ]
+}
