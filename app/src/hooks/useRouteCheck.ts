@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { toUnits } from "../lib/amount";
 import { checkRoutes, marketServer, type Check } from "../lib/market";
 import { SNAPSHOT_AT, snapshotCheck } from "../lib/snapshot";
@@ -12,26 +12,38 @@ export type RouteCheck = { check: Check; at: Date; snapshot: boolean };
 
 const keyOf = (q: Query) => `${q.units}:${q.out}:${q.pay}`;
 
+function parse(amount: string, out: MainnetSymbol, pay: MainnetSymbol): Query | null {
+  let units: bigint | null = null;
+  try {
+    units = toUnits(amount || "0", 7);
+  } catch {
+    units = null;
+  }
+  return units && units > 0n ? { out, pay, units } : null;
+}
+
+// The recorded quotes for a query, if it's one that was recorded.
+function recorded(q: Query | null) {
+  const check = q && snapshotCheck(q.out, q.pay, q.units);
+  return check ? { key: keyOf(q), check, at: SNAPSHOT_AT, snapshot: true } : null;
+}
+
 /**
  * Real mainnet quotes for "the merchant receives `amount` of `out`, paid with `pay`", re-checked
- * every 30 s. Typing is debounced; a dated snapshot stands in when live prices can't be reached.
+ * every 30 s. Typing is debounced. A recorded snapshot shows at once while live prices load, and
+ * stands in when they can't be reached.
  */
 export function useRouteCheck(amount: string, out: MainnetSymbol, pay: MainnetSymbol) {
-  const [query, setQuery] = useState<Query | null>(null);
-  const [result, setResult] = useState<(RouteCheck & { key: string }) | null>(null);
+  const [query, setQuery] = useState(() => parse(amount, out, pay));
+  const [result, setResult] = useState<(RouteCheck & { key: string }) | null>(() => recorded(query));
   const [failed, setFailed] = useState(false);
-  const typed = useRef(false);
 
+  // Typing is debounced; an unchanged query keeps its object, so nothing is fetched twice.
   useEffect(() => {
-    let units: bigint | null = null;
-    try {
-      units = toUnits(amount || "0", 7);
-    } catch {
-      units = null;
-    }
-    const next = units && units > 0n ? { out, pay, units } : null;
-    const t = setTimeout(() => setQuery(next), typed.current ? 450 : 0);
-    typed.current = true;
+    const t = setTimeout(() => {
+      const next = parse(amount, out, pay);
+      setQuery((q) => (q && next && keyOf(q) === keyOf(next) ? q : next));
+    }, 450);
     return () => clearTimeout(t);
   }, [amount, out, pay]);
 
@@ -50,11 +62,7 @@ export function useRouteCheck(amount: string, out: MainnetSymbol, pay: MainnetSy
           console.error(e);
           if (!live) return;
           setFailed(true);
-          setResult((r) => {
-            if (r?.key === key) return r;
-            const check = snapshotCheck(query.out, query.pay, query.units);
-            return check ? { key, check, at: SNAPSHOT_AT, snapshot: true } : null;
-          });
+          setResult((r) => (r?.key === key ? r : recorded(query)));
         },
       );
     run();
@@ -66,5 +74,6 @@ export function useRouteCheck(amount: string, out: MainnetSymbol, pay: MainnetSy
   }, [query]);
 
   const current = query && result?.key === keyOf(query) ? result : null;
-  return { current, failed, pending: !!query && !current && !failed, empty: !query };
+  // `latest` is the last answer for any query, for showing (dimmed) while a new one loads.
+  return { current, latest: result, failed, pending: !!query && !current && !failed, empty: !query };
 }

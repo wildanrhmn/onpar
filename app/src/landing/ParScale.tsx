@@ -18,18 +18,26 @@ export function ParScale({ routes, ready, stale = false, hover = null, className
   const root = useRef<HTMLDivElement>(null);
   const quoted = routes.filter((r) => r.quote);
   const broken = quoted.some((r) => pct(r.quote!.deviation_bps) > BREAK);
-  const sig = quoted.map((r) => `${r.venue}:${r.quote!.deviation_bps}`).join("|");
 
-  // Dots leave the par line and travel to where their quote sits.
+  // Dots arrive from the par line. The entrance only offsets them (a transform), so it never fights
+  // their position: when prices change, React moves them and CSS glides them there.
   useLayoutEffect(() => {
     const el = root.current;
     if (!el || !ready || reduceMotion()) return;
     const ctx = gsap.context(() => {
-      gsap.from("[data-dot]", { left: `${PAR}%`, opacity: 0, duration: 1.1, ease: "expo.out", stagger: 0.08, delay: 0.2 });
+      gsap.from("[data-dot]", {
+        x: (_: number, dot: HTMLElement) => (dot.parentElement!.clientWidth * PAR) / 100 - (dot.offsetLeft + dot.offsetWidth / 2),
+        opacity: 0,
+        duration: 1.1,
+        ease: "expo.out",
+        stagger: 0.08,
+        delay: 0.2,
+        clearProps: "transform,opacity",
+      });
       gsap.from("[data-break]", { opacity: 0, scaleY: 0.4, duration: 0.5, delay: 0.7 });
     }, el);
     return () => ctx.revert();
-  }, [ready, sig]);
+  }, [ready]);
 
   return (
     <div ref={root} className={[s.scale, className].filter(Boolean).join(" ")} data-stale={stale || undefined} aria-hidden="true">

@@ -85,28 +85,31 @@ export type Check = { fair: bigint; oldestPriceAt: number; stale: boolean; route
 
 /** Every mainnet route that turns `inSym` into exactly `amountOut` of `outSym`, judged like the contract would. */
 export async function checkRoutes(server: rpc.Server, outSym: MainnetSymbol, inSym: MainnetSymbol, amountOut: bigint, now = Date.now() / 1000): Promise<Check> {
-  const [pOut, pIn] = await Promise.all([usdPrice(server, outSym), usdPrice(server, inSym)]);
+  const tokenIn = MAINNET.tokens[inSym].contract;
+  const tokenOut = MAINNET.tokens[outSym].contract;
+  const venues = venuesBetween(inSym, outSym);
+  // Prices and quotes don't depend on each other, so they're asked for at the same time.
+  const [[pOut, pIn], amounts] = await Promise.all([
+    Promise.all([usdPrice(server, outSym), usdPrice(server, inSym)]),
+    Promise.all(venues.map((v) => venueQuote(server, v, tokenIn, tokenOut, amountOut))),
+  ]);
   const fair = fairIn(amountOut, pOut.price, pIn.price);
   const oldestPriceAt = Math.min(pOut.timestamp, pIn.timestamp);
   const stale = now > oldestPriceAt + MAX_PRICE_AGE;
-  const tokenIn = MAINNET.tokens[inSym].contract;
-  const tokenOut = MAINNET.tokens[outSym].contract;
-  const routes = await Promise.all(
-    venuesBetween(inSym, outSym).map(async (v): Promise<RouteQuote> => {
-      const amount = await venueQuote(server, v, tokenIn, tokenOut, amountOut);
-      const base = { venue: v.address, label: v.label };
-      if (amount === null) return base;
-      return {
-        ...base,
-        quote: {
-          amount_in: amount,
-          fair_in: fair,
-          deviation_bps: deviationBps(amount, fair),
-          oldest_price_at: BigInt(oldestPriceAt),
-          within_guard: !stale && withinGuard(amount, fair),
-        },
-      };
-    }),
-  );
+  const routes = venues.map((v, i): RouteQuote => {
+    const base = { venue: v.address, label: v.label };
+    const amount = amounts[i];
+    if (amount === null) return base;
+    return {
+      ...base,
+      quote: {
+        amount_in: amount,
+        fair_in: fair,
+        deviation_bps: deviationBps(amount, fair),
+        oldest_price_at: BigInt(oldestPriceAt),
+        within_guard: !stale && withinGuard(amount, fair),
+      },
+    };
+  });
   return { fair, oldestPriceAt, stale, routes };
 }

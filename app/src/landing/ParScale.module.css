@@ -63,7 +63,7 @@
   border-radius: 50%;
   background: var(--par);
   box-shadow: 0 0 0 3px var(--surface);
-  transition: transform 0.3s var(--ease-quint), box-shadow 0.3s var(--ease-quint);
+  transition: left 0.9s var(--ease-quint), transform 0.3s var(--ease-quint), box-shadow 0.3s var(--ease-quint);
 }
 
 .dot[data-state="refused"] {
