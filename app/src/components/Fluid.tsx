@@ -19,9 +19,9 @@ export function Fluid() {
       const { x, y } = (e as CustomEvent<{ x: number; y: number }>).detail;
       fluid.burst(x, y);
     };
-    addEventListener("tender:burst", onBurst);
+    addEventListener("onpar:burst", onBurst);
     return () => {
-      removeEventListener("tender:burst", onBurst);
+      removeEventListener("onpar:burst", onBurst);
       fluid.stop();
     };
   }, []);

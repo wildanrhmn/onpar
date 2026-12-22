@@ -7,8 +7,8 @@ export const RPC_URL: string = env.VITE_RPC_URL || "https://soroban-testnet.stel
 export const HORIZON_URL: string = env.VITE_HORIZON_URL || "https://horizon-testnet.stellar.org";
 export const FRIENDBOT_URL = "https://friendbot.stellar.org";
 export const EXPLORER_TX = "https://stellar.expert/explorer/testnet/tx/";
-export const TENDER_CONTRACT: string =
-  env.VITE_TENDER_CONTRACT || "CCGLRK4HCQFORETXOP5BJU52PYYSMPCDTXARJKN6JVAH77ZYJ4KBAQOL";
+export const ONPAR_CONTRACT: string =
+  env.VITE_ONPAR_CONTRACT || "CCGLRK4HCQFORETXOP5BJU52PYYSMPCDTXARJKN6JVAH77ZYJ4KBAQOL";
 
 export interface Token {
   symbol: string;

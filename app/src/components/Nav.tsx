@@ -47,7 +47,7 @@ export function Nav() {
   return (
     <header className={s.nav}>
       <div className={s.inner}>
-        <Link to="/" className={s.brand} aria-label="Tender home">
+        <Link to="/" className={s.brand} aria-label="Onpar home">
           <Wordmark />
         </Link>
         <div className={s.end} ref={box}>

@@ -19,10 +19,10 @@ const MAX_DEVIATION_BPS: u32 = 2_000;
 const MAX_PRICE_AGE: u64 = 3_600;
 
 #[contract]
-pub struct Tender;
+pub struct Onpar;
 
 #[contractimpl]
-impl Tender {
+impl Onpar {
     pub fn __constructor(env: Env, admin: Address, guard: Guard) -> Result<(), Error> {
         check_guard(&guard)?;
         storage::set_admin(&env, &admin);

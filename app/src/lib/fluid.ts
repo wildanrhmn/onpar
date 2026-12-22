@@ -358,5 +358,5 @@ export function startFluid(canvas: HTMLCanvasElement, opts: FluidOptions): { sto
 export function burstFrom(el: Element | null) {
   if (!el) return;
   const r = el.getBoundingClientRect();
-  dispatchEvent(new CustomEvent("tender:burst", { detail: { x: r.left + r.width / 2, y: r.top + r.height / 2 } }));
+  dispatchEvent(new CustomEvent("onpar:burst", { detail: { x: r.left + r.width / 2, y: r.top + r.height / 2 } }));
 }

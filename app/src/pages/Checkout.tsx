@@ -25,12 +25,14 @@ import {
   type PayStage,
   type Payment,
   type RouteQuote,
-} from "../lib/tender";
+} from "../lib/onpar";
 import { useWallet } from "../lib/wallet-context";
 import { Leg } from "../ui/Leg";
 import { Num } from "../ui/Num";
 import { Pill } from "../ui/Pill";
+import { Seam } from "../ui/Seam";
 import { TokenChip } from "../ui/TokenChip";
+import c from "../ui/card.module.css";
 import s from "./Checkout.module.css";
 
 const REQUOTE_MS = 20_000;
@@ -86,7 +88,7 @@ export function Checkout() {
   const payment = loaded.state === "ready" ? loaded.payment : undefined;
   const expired = loaded.state === "ready" && loaded.invoice.expires_at > 0n && loaded.checkedAt > Number(loaded.invoice.expires_at);
   const payable = !!invoice && invoice.status.tag === "Open" && !expired;
-  const tokenIn = picked ?? (invoice ? defaultToken(invoice.token, balances) : TOKENS[0].contract);
+  const tokenIn = picked ?? (invoice ? defaultToken(invoice, balances) : TOKENS[0].contract);
   const paying = stage !== null;
 
   useEffect(() => {
@@ -223,7 +225,7 @@ function PayCard(p: PayCardProps) {
     <form
       ref={p.cardRef}
       id="card"
-      className={s.card}
+      className={c.card}
       data-intro="card"
       onSubmit={(e) => {
         e.preventDefault();
@@ -232,15 +234,11 @@ function PayCard(p: PayCardProps) {
     >
       <Leg
         label="You pay"
-        amount={payAmount ? <Num value={payAmount} /> : <span className={s.placeholder}>—</span>}
+        amount={payAmount ? <Num value={payAmount} /> : <span className={c.placeholder}>—</span>}
         token={<TokenSelect value={p.tokenIn} onChange={p.onToken} balances={p.balances} disabled={!!p.stage} />}
         foot={foot}
       />
-      <span className={s.seam} aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="18" height="18">
-          <path d="M12 5v14M6 13l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      </span>
+      <Seam />
       <Leg
         label="They receive"
         amount={outTok ? money(p.invoice.amount, outTok.decimals) : String(p.invoice.amount)}
@@ -248,8 +246,8 @@ function PayCard(p: PayCardProps) {
         foot="Exactly this, whichever route you take"
       />
 
-      <div className={s.routes}>
-        <div className={s.routesHead}>
+      <div className={c.routes}>
+        <div className={c.routesHead}>
           <span>Routes</span>
           <span>Updates every {REQUOTE_MS / 1000}s</span>
         </div>
@@ -267,7 +265,7 @@ function PayCard(p: PayCardProps) {
             <p className={s.empty}>No route turns {inTok.symbol} into {outTok?.symbol} yet. Try another currency.</p>
           )
         ) : (
-          <div className={s.skeleton} aria-hidden="true"><i /><i /></div>
+          <div className={c.skeleton} aria-hidden="true"><i /><i /></div>
         )}
       </div>
 
@@ -300,7 +298,7 @@ function Receipt({ id, invoice, payment, refund }: { id: bigint; invoice: Invoic
   return (
     <>
       <Head kicker={`Invoice ${invoiceNumber(id)} · Paid ${day(payment.paid_at)}`} title={`${amountOf(invoice)} paid.`} dim={`to ${shortAddress(invoice.merchant)}.`} />
-      <div className={s.card} data-intro="card">
+      <div className={c.card} data-intro="card">
         <div className={s.paidMark}>
           <span className={s.check} aria-hidden="true">
             <svg viewBox="0 0 24 24" width="22" height="22">
@@ -336,9 +334,12 @@ function kicker(id: bigint, invoice: Invoice) {
     .join(" · ");
 }
 
-function defaultToken(invoiceToken: string, balances: Balances | null): string {
-  const held = (t: Token) => (balances?.[t.symbol] ?? 0n) > 0n;
-  const own = tokenByContract(invoiceToken);
-  if (own && held(own)) return invoiceToken;
-  return (TOKENS.find((t) => t.contract !== invoiceToken && held(t)) ?? TOKENS.find((t) => t.contract !== invoiceToken)!).contract;
+function defaultToken(invoice: Invoice, balances: Balances | null): string {
+  const held = (t: Token) => balances?.[t.symbol] ?? 0n;
+  const own = tokenByContract(invoice.token);
+  // Pay in the invoice's own currency only if the wallet can cover it; otherwise offer one it holds.
+  if (own && held(own) >= invoice.amount) return invoice.token;
+  const other = TOKENS.find((t) => t.contract !== invoice.token && held(t) > 0n);
+  if (other) return other.contract;
+  return own && held(own) > 0n ? invoice.token : TOKENS.find((t) => t.contract !== invoice.token)!.contract;
 }

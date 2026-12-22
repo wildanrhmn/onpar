@@ -13,7 +13,7 @@ import { burstFrom } from "../lib/fluid";
 import { day, invoiceNumber } from "../lib/format";
 import { friendly } from "../lib/messages";
 import { gsap, reduceMotion } from "../lib/motion";
-import { cancelInvoice, createInvoice, invoicesOf } from "../lib/tender";
+import { cancelInvoice, createInvoice, invoicesOf } from "../lib/onpar";
 import { useWallet } from "../lib/wallet-context";
 import { Leg } from "../ui/Leg";
 import { Pill } from "../ui/Pill";
@@ -118,7 +118,7 @@ type CardProps = {
 
 function CreateCard({ created, onCreated, onReset, onConnect }: CardProps) {
   const { wallet } = useWallet();
-  const [token, setToken] = useState(SETTLE.find((t) => t.symbol === "EURC")?.contract ?? SETTLE[0].contract);
+  const [token, setToken] = useState(SETTLE.find((t) => t.symbol === "USDC")?.contract ?? SETTLE[0].contract);
   const [amount, setAmount] = useState("");
   const [reference, setReference] = useState("");
   const [expiry, setExpiry] = useState(EXPIRY[2].seconds);

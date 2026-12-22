@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef } from "react";
 import type { Token } from "../config";
 import { money, overFair, signedPercent } from "../lib/format";
 import { gsap, reduceMotion } from "../lib/motion";
-import type { RouteQuote } from "../lib/tender";
+import type { RouteQuote } from "../lib/onpar";
 import s from "./RouteList.module.css";
 
 type Props = {

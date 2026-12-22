@@ -10,9 +10,9 @@ export interface Wallet {
   signTransaction: contract.SignTransaction;
 }
 
-const BURNER_KEY = "tender:burner-secret";
+const BURNER_KEY = "onpar:burner-secret";
 
-/** Testnet-only throwaway key kept in localStorage, so judges can try the app without a wallet. */
+/** Testnet-only throwaway key kept in localStorage, so anyone can try the app without a wallet. */
 export function loadBurner(): Wallet | null {
   const secret = localStorage.getItem(BURNER_KEY);
   return secret ? burnerFrom(Keypair.fromSecret(secret)) : null;

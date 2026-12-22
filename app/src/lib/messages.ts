@@ -1,4 +1,4 @@
-import { explain } from "./tender";
+import { Errors } from "../contract/onpar";
 
 const FRIENDLY: Record<string, string> = {
   InvoiceNotFound: "This invoice doesn't exist. Check the link with whoever sent it.",
@@ -24,4 +24,12 @@ export function friendly(err: unknown, fallback = "Something went wrong and noth
   if (/reject|declin|denied|cancel/i.test(name)) return "You cancelled the request in your wallet.";
   if (/trustline|balance|insufficient|#10\b|#13\b/i.test(name)) return "Your wallet doesn't hold enough of this currency.";
   return fallback;
+}
+
+/** Turns contract errors (`Error(Contract, #8)`) into their names. */
+export function explain(err: unknown): string {
+  const msg = err instanceof Error ? err.message : String(err);
+  const code = msg.match(/Error\(Contract, #(\d+)\)/)?.[1];
+  const known = code ? Errors[Number(code) as keyof typeof Errors] : undefined;
+  return known ? known.message : msg.split("\n")[0];
 }

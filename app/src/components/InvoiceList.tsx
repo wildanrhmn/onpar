@@ -4,7 +4,7 @@ import { tokenByContract } from "../config";
 import { day, invoiceNumber, money } from "../lib/format";
 import { friendly } from "../lib/messages";
 import { gsap, reduceMotion } from "../lib/motion";
-import type { Invoice, Payment } from "../lib/tender";
+import type { Invoice, Payment } from "../lib/onpar";
 import s from "./InvoiceList.module.css";
 
 export type Row = { id: bigint; invoice: Invoice; payment?: Payment };

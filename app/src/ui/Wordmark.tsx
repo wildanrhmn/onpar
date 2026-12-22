@@ -9,7 +9,7 @@ export function Wordmark() {
         <circle cx="20" cy="12" r="10" fill="var(--mint)" fillOpacity="0.9" />
         <path d="M20 2a10 10 0 0 1 0 20" fill="none" stroke="currentColor" strokeWidth="2" />
       </svg>
-      Tender
+      Onpar
     </span>
   );
 }

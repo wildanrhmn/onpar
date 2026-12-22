@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Builds, deploys and configures Tender on testnet.
-# Usage: scripts/deploy.sh [identity]   (identity defaults to "tender-admin")
+# Builds, deploys and configures Onpar on testnet.
+# Usage: scripts/deploy.sh [identity]   (identity defaults to "onpar-admin")
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/testnet.env
 
-ADMIN="${1:-tender-admin}"
+ADMIN="${1:-onpar-admin}"
 NET=(--network testnet)
 
 if ! stellar keys address "$ADMIN" >/dev/null 2>&1; then
@@ -13,10 +13,10 @@ if ! stellar keys address "$ADMIN" >/dev/null 2>&1; then
 fi
 
 stellar contract build
-ID=$(stellar contract deploy --wasm target/wasm32v1-none/release/tender.wasm \
+ID=$(stellar contract deploy --wasm target/wasm32v1-none/release/onpar.wasm \
   --source "$ADMIN" "${NET[@]}" -- \
   --admin "$ADMIN" --guard "{\"max_deviation_bps\":$MAX_DEVIATION_BPS,\"max_price_age\":$MAX_PRICE_AGE}")
-echo "Tender deployed: $ID"
+echo "Onpar deployed: $ID"
 
 call() { stellar contract invoke --id "$ID" --source "$ADMIN" "${NET[@]}" -- "$@" >/dev/null; }
 
@@ -28,7 +28,7 @@ for pool in $AQUARIUS_POOLS; do
   call set_venue --venue "$pool" --kind '"Aquarius"'
 done
 
-scripts/extend.sh "$ID" "$ADMIN" >/dev/null
-
-echo "Configured feeds and venues; instance and code extended for ~90 days."
-echo "TENDER_CONTRACT=$ID"
+echo "Configured feeds and venues."
+echo "ONPAR_CONTRACT=$ID"
+echo "Code and instance start with the network's minimum lifetime. To keep them longer:"
+echo "  scripts/extend.sh $ID $ADMIN [days]"

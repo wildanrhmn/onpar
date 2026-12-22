@@ -1,6 +1,6 @@
 extern crate std;
 
-use crate::{Asset, Error, Guard, PriceData, Status, Tender, TenderClient, VenueKind};
+use crate::{Asset, Error, Guard, PriceData, Status, Onpar, OnparClient, VenueKind};
 use soroban_sdk::testutils::{Address as _, Ledger, MockAuth, MockAuthInvoke};
 use soroban_sdk::{contract, contractimpl, contracttype, symbol_short, token, vec, Address, Env, IntoVal, String, Symbol, Vec};
 
@@ -132,7 +132,7 @@ const USD: i128 = 100_000_000_000_000; // 1.0 at 14 decimals
 
 struct Setup<'a> {
     env: Env,
-    tender: TenderClient<'a>,
+    onpar: OnparClient<'a>,
     oracle: MockOracleClient<'a>,
     router: Address,
     pool: Address,
@@ -175,12 +175,12 @@ fn setup<'a>() -> Setup<'a> {
     }
 
     let guard = Guard { max_deviation_bps: 100, max_price_age: 900 };
-    let tender_id = env.register(Tender, (admin.clone(), guard));
-    let tender = TenderClient::new(&env, &tender_id);
-    tender.set_feed(&usdc, &oracle_id, &Asset::Other(symbol_short!("USDC")));
-    tender.set_feed(&eurc, &oracle_id, &Asset::Other(symbol_short!("EUR")));
-    tender.set_venue(&router, &VenueKind::Soroswap);
-    tender.set_venue(&pool, &VenueKind::Aquarius);
+    let onpar_id = env.register(Onpar, (admin.clone(), guard));
+    let onpar = OnparClient::new(&env, &onpar_id);
+    onpar.set_feed(&usdc, &oracle_id, &Asset::Other(symbol_short!("USDC")));
+    onpar.set_feed(&eurc, &oracle_id, &Asset::Other(symbol_short!("EUR")));
+    onpar.set_venue(&router, &VenueKind::Soroswap);
+    onpar.set_venue(&pool, &VenueKind::Aquarius);
 
     let merchant = Address::generate(&env);
     let payer = Address::generate(&env);
@@ -188,12 +188,12 @@ fn setup<'a>() -> Setup<'a> {
     mint(&env, &eurc, &payer, 500 * ONE);
     env.set_auths(&[]);
 
-    Setup { env, tender, oracle, router, pool, usdc, eurc, merchant, payer }
+    Setup { env, onpar, oracle, router, pool, usdc, eurc, merchant, payer }
 }
 
 fn invoice(s: &Setup, amount: i128, expires_at: u64) -> u64 {
     s.env.mock_all_auths();
-    let id = s.tender.create_invoice(&s.merchant, &s.eurc, &amount, &String::from_str(&s.env, "INV-1"), &expires_at);
+    let id = s.onpar.create_invoice(&s.merchant, &s.eurc, &amount, &String::from_str(&s.env, "INV-1"), &expires_at);
     s.env.set_auths(&[]);
     id
 }
@@ -205,31 +205,31 @@ fn pays_in_same_token_directly() {
     let s = setup();
     let id = invoice(&s, 100 * ONE, 0);
     s.env.mock_all_auths();
-    let spent = s.tender.pay(&id, &s.payer, &s.eurc, &None, &(100 * ONE));
+    let spent = s.onpar.pay(&id, &s.payer, &s.eurc, &None, &(100 * ONE));
     assert_eq!(spent, 100 * ONE);
     assert_eq!(balance(&s.env, &s.eurc, &s.merchant), 100 * ONE);
-    assert_eq!(s.tender.invoice(&id).status, Status::Paid);
-    assert_eq!(s.tender.payment(&id).unwrap().venue, None);
+    assert_eq!(s.onpar.invoice(&id).status, Status::Paid);
+    assert_eq!(s.onpar.payment(&id).unwrap().venue, None);
 }
 
 #[test]
 fn pays_through_aquarius_with_exact_merchant_amount() {
     let s = setup();
     let id = invoice(&s, 100 * ONE, 0);
-    let q = s.tender.quote(&id, &s.usdc, &Some(s.pool.clone()));
+    let q = s.onpar.quote(&id, &s.usdc, &Some(s.pool.clone()));
     assert_eq!(q.amount_in, 1_085_400_000);
     assert_eq!(q.fair_in, 1_080_000_000);
     assert_eq!(q.deviation_bps, 50);
     assert!(q.within_guard);
 
     s.env.mock_all_auths();
-    let spent = s.tender.pay(&id, &s.payer, &s.usdc, &Some(s.pool.clone()), &(110 * ONE));
+    let spent = s.onpar.pay(&id, &s.payer, &s.usdc, &Some(s.pool.clone()), &(110 * ONE));
     assert_eq!(spent, q.amount_in);
     assert_eq!(balance(&s.env, &s.eurc, &s.merchant), 100 * ONE);
     assert_eq!(balance(&s.env, &s.usdc, &s.payer), 500 * ONE - spent);
-    assert_eq!(balance(&s.env, &s.usdc, &s.tender.address), 0);
-    assert_eq!(balance(&s.env, &s.eurc, &s.tender.address), 0);
-    let p = s.tender.payment(&id).unwrap();
+    assert_eq!(balance(&s.env, &s.usdc, &s.onpar.address), 0);
+    assert_eq!(balance(&s.env, &s.eurc, &s.onpar.address), 0);
+    let p = s.onpar.payment(&id).unwrap();
     assert_eq!((p.amount_in, p.fair_in), (spent, q.fair_in));
 }
 
@@ -238,10 +238,10 @@ fn pays_through_soroswap() {
     let s = setup();
     let id = invoice(&s, 25 * ONE, 0);
     s.env.mock_all_auths();
-    let spent = s.tender.pay(&id, &s.payer, &s.usdc, &Some(s.router.clone()), &(30 * ONE));
+    let spent = s.onpar.pay(&id, &s.payer, &s.usdc, &Some(s.router.clone()), &(30 * ONE));
     assert_eq!(spent, 271_350_000);
     assert_eq!(balance(&s.env, &s.eurc, &s.merchant), 25 * ONE);
-    assert_eq!(balance(&s.env, &s.usdc, &s.tender.address), 0);
+    assert_eq!(balance(&s.env, &s.usdc, &s.onpar.address), 0);
 }
 
 /// Only the payer signs; the contract must authorize the venues' nested pulls itself.
@@ -253,11 +253,11 @@ fn nested_venue_auth_is_handled_by_the_contract() {
         let venue = if venue_is_pool { s.pool.clone() } else { s.router.clone() };
         let max_in: i128 = 11 * ONE;
         let pay_args = (id, s.payer.clone(), s.usdc.clone(), Some(venue.clone()), max_in).into_val(&s.env);
-        let pull_args = (s.payer.clone(), s.tender.address.clone(), max_in).into_val(&s.env);
+        let pull_args = (s.payer.clone(), s.onpar.address.clone(), max_in).into_val(&s.env);
         s.env.mock_auths(&[MockAuth {
             address: &s.payer,
             invoke: &MockAuthInvoke {
-                contract: &s.tender.address,
+                contract: &s.onpar.address,
                 fn_name: "pay",
                 args: pay_args,
                 sub_invokes: &[MockAuthInvoke {
@@ -268,7 +268,7 @@ fn nested_venue_auth_is_handled_by_the_contract() {
                 }],
             },
         }]);
-        s.tender.pay(&id, &s.payer, &s.usdc, &Some(venue), &max_in);
+        s.onpar.pay(&id, &s.payer, &s.usdc, &Some(venue), &max_in);
         assert_eq!(balance(&s.env, &s.eurc, &s.merchant), 10 * ONE);
         assert_eq!(balance(&s.env, &s.usdc, &s.payer), 500 * ONE - 108_540_000);
     }
@@ -280,25 +280,25 @@ fn nested_venue_auth_is_handled_by_the_contract() {
 fn price_move_after_signing_stays_valid() {
     let s = setup();
     let id = invoice(&s, 10 * ONE, 0);
-    let quoted = s.tender.quote(&id, &s.usdc, &Some(s.pool.clone())).amount_in;
+    let quoted = s.onpar.quote(&id, &s.usdc, &Some(s.pool.clone())).amount_in;
     let max_in = quoted * 10_050 / 10_000;
 
     MockPoolClient::new(&s.env, &s.pool).setup(&vec![&s.env, s.usdc.clone(), s.eurc.clone()], &1_088_000);
     let pay_args = (id, s.payer.clone(), s.usdc.clone(), Some(s.pool.clone()), max_in).into_val(&s.env);
-    let pull_args = (s.payer.clone(), s.tender.address.clone(), max_in).into_val(&s.env);
+    let pull_args = (s.payer.clone(), s.onpar.address.clone(), max_in).into_val(&s.env);
     s.env.mock_auths(&[MockAuth {
         address: &s.payer,
         invoke: &MockAuthInvoke {
-            contract: &s.tender.address,
+            contract: &s.onpar.address,
             fn_name: "pay",
             args: pay_args,
             sub_invokes: &[MockAuthInvoke { contract: &s.usdc, fn_name: "transfer", args: pull_args, sub_invokes: &[] }],
         },
     }]);
-    let spent = s.tender.pay(&id, &s.payer, &s.usdc, &Some(s.pool.clone()), &max_in);
+    let spent = s.onpar.pay(&id, &s.payer, &s.usdc, &Some(s.pool.clone()), &max_in);
     assert_eq!(spent, 108_800_000);
     assert_eq!(balance(&s.env, &s.usdc, &s.payer), 500 * ONE - spent);
-    assert_eq!(balance(&s.env, &s.usdc, &s.tender.address), 0);
+    assert_eq!(balance(&s.env, &s.usdc, &s.onpar.address), 0);
 }
 
 #[test]
@@ -306,14 +306,14 @@ fn guard_rejects_overpriced_venue() {
     let s = setup();
     MockPoolClient::new(&s.env, &s.pool).setup(&vec![&s.env, s.usdc.clone(), s.eurc.clone()], &1_100_000);
     let id = invoice(&s, 100 * ONE, 0);
-    let q = s.tender.quote(&id, &s.usdc, &Some(s.pool.clone()));
+    let q = s.onpar.quote(&id, &s.usdc, &Some(s.pool.clone()));
     assert_eq!(q.deviation_bps, 185);
     assert!(!q.within_guard);
     s.env.mock_all_auths();
-    let res = s.tender.try_pay(&id, &s.payer, &s.usdc, &Some(s.pool.clone()), &(1_000 * ONE));
+    let res = s.onpar.try_pay(&id, &s.payer, &s.usdc, &Some(s.pool.clone()), &(1_000 * ONE));
     assert_eq!(res, Err(Ok(Error::PriceGuard)));
     assert_eq!(balance(&s.env, &s.usdc, &s.payer), 500 * ONE);
-    assert_eq!(s.tender.invoice(&id).status, Status::Open);
+    assert_eq!(s.onpar.invoice(&id).status, Status::Open);
 }
 
 #[test]
@@ -321,7 +321,7 @@ fn cheaper_than_fair_is_allowed() {
     let s = setup();
     MockRouterClient::new(&s.env, &s.router).set_rate(&900_000);
     let id = invoice(&s, 10 * ONE, 0);
-    let q = s.tender.quote(&id, &s.usdc, &Some(s.router.clone()));
+    let q = s.onpar.quote(&id, &s.usdc, &Some(s.router.clone()));
     assert!(q.deviation_bps < 0 && q.within_guard);
 }
 
@@ -331,7 +331,7 @@ fn rejects_stale_price() {
     let id = invoice(&s, 10 * ONE, 0);
     s.env.ledger().set_timestamp(NOW + 901);
     s.oracle.set(&symbol_short!("USDC"), &USD, &(NOW + 900));
-    let res = s.tender.try_quote(&id, &s.usdc, &Some(s.pool.clone()));
+    let res = s.onpar.try_quote(&id, &s.usdc, &Some(s.pool.clone()));
     assert_eq!(res, Err(Ok(Error::StalePrice)));
 }
 
@@ -340,9 +340,9 @@ fn rejects_bad_oracle_data() {
     let s = setup();
     let id = invoice(&s, 10 * ONE, 0);
     s.oracle.set(&symbol_short!("USDC"), &USD, &(NOW + 1));
-    assert_eq!(s.tender.try_quote(&id, &s.usdc, &Some(s.pool.clone())), Err(Ok(Error::InvalidPrice)));
+    assert_eq!(s.onpar.try_quote(&id, &s.usdc, &Some(s.pool.clone())), Err(Ok(Error::InvalidPrice)));
     s.oracle.set(&symbol_short!("USDC"), &0, &NOW);
-    assert_eq!(s.tender.try_quote(&id, &s.usdc, &Some(s.pool.clone())), Err(Ok(Error::InvalidPrice)));
+    assert_eq!(s.onpar.try_quote(&id, &s.usdc, &Some(s.pool.clone())), Err(Ok(Error::InvalidPrice)));
 }
 
 #[test]
@@ -350,7 +350,7 @@ fn rejects_when_quote_exceeds_payer_max() {
     let s = setup();
     let id = invoice(&s, 100 * ONE, 0);
     s.env.mock_all_auths();
-    let res = s.tender.try_pay(&id, &s.payer, &s.usdc, &Some(s.pool.clone()), &(108 * ONE));
+    let res = s.onpar.try_pay(&id, &s.payer, &s.usdc, &Some(s.pool.clone()), &(108 * ONE));
     assert_eq!(res, Err(Ok(Error::Slippage)));
 }
 
@@ -359,34 +359,34 @@ fn rejects_unknown_venue_and_missing_feed() {
     let s = setup();
     let id = invoice(&s, 10 * ONE, 0);
     let stranger = Address::generate(&s.env);
-    assert_eq!(s.tender.try_quote(&id, &s.usdc, &Some(stranger)), Err(Ok(Error::UnknownVenue)));
-    assert_eq!(s.tender.try_quote(&id, &s.usdc, &None), Err(Ok(Error::UnknownVenue)));
+    assert_eq!(s.onpar.try_quote(&id, &s.usdc, &Some(stranger)), Err(Ok(Error::UnknownVenue)));
+    assert_eq!(s.onpar.try_quote(&id, &s.usdc, &None), Err(Ok(Error::UnknownVenue)));
 
     let other = s.env.register_stellar_asset_contract_v2(Address::generate(&s.env)).address();
-    assert_eq!(s.tender.try_quote(&id, &other, &Some(s.pool.clone())), Err(Ok(Error::NoFeed)));
+    assert_eq!(s.onpar.try_quote(&id, &other, &Some(s.pool.clone())), Err(Ok(Error::NoFeed)));
 }
 
 #[test]
 fn invoice_lifecycle() {
     let s = setup();
-    assert_eq!(s.tender.invoice_count(), 0);
+    assert_eq!(s.onpar.invoice_count(), 0);
     let id = invoice(&s, 10 * ONE, NOW + 60);
     assert_eq!(id, 1);
     assert_eq!(invoice(&s, 5 * ONE, 0), 2);
-    assert_eq!(s.tender.invoice_count(), 2);
+    assert_eq!(s.onpar.invoice_count(), 2);
 
     s.env.mock_all_auths();
-    s.tender.pay(&id, &s.payer, &s.eurc, &None, &(10 * ONE));
-    assert_eq!(s.tender.try_pay(&id, &s.payer, &s.eurc, &None, &(10 * ONE)), Err(Ok(Error::InvoiceNotOpen)));
-    assert_eq!(s.tender.try_cancel_invoice(&id), Err(Ok(Error::InvoiceNotOpen)));
+    s.onpar.pay(&id, &s.payer, &s.eurc, &None, &(10 * ONE));
+    assert_eq!(s.onpar.try_pay(&id, &s.payer, &s.eurc, &None, &(10 * ONE)), Err(Ok(Error::InvoiceNotOpen)));
+    assert_eq!(s.onpar.try_cancel_invoice(&id), Err(Ok(Error::InvoiceNotOpen)));
 
-    s.tender.cancel_invoice(&2);
-    assert_eq!(s.tender.invoice(&2).status, Status::Cancelled);
+    s.onpar.cancel_invoice(&2);
+    assert_eq!(s.onpar.invoice(&2).status, Status::Cancelled);
 
-    let late = s.tender.create_invoice(&s.merchant, &s.eurc, &ONE, &String::from_str(&s.env, ""), &(NOW + 10));
+    let late = s.onpar.create_invoice(&s.merchant, &s.eurc, &ONE, &String::from_str(&s.env, ""), &(NOW + 10));
     s.env.ledger().set_timestamp(NOW + 11);
-    assert_eq!(s.tender.try_pay(&late, &s.payer, &s.eurc, &None, &ONE), Err(Ok(Error::InvoiceExpired)));
-    assert_eq!(s.tender.try_invoice(&99), Err(Ok(Error::InvoiceNotFound)));
+    assert_eq!(s.onpar.try_pay(&late, &s.payer, &s.eurc, &None, &ONE), Err(Ok(Error::InvoiceExpired)));
+    assert_eq!(s.onpar.try_invoice(&99), Err(Ok(Error::InvoiceNotFound)));
 }
 
 #[test]
@@ -394,18 +394,18 @@ fn rejects_bad_invoice_input() {
     let s = setup();
     s.env.mock_all_auths();
     let r = String::from_str(&s.env, "x");
-    assert_eq!(s.tender.try_create_invoice(&s.merchant, &s.eurc, &0, &r, &0), Err(Ok(Error::InvalidAmount)));
-    assert_eq!(s.tender.try_create_invoice(&s.merchant, &s.eurc, &ONE, &r, &NOW), Err(Ok(Error::InvoiceExpired)));
+    assert_eq!(s.onpar.try_create_invoice(&s.merchant, &s.eurc, &0, &r, &0), Err(Ok(Error::InvalidAmount)));
+    assert_eq!(s.onpar.try_create_invoice(&s.merchant, &s.eurc, &ONE, &r, &NOW), Err(Ok(Error::InvoiceExpired)));
     let long = String::from_str(&s.env, &"a".repeat(65));
-    assert_eq!(s.tender.try_create_invoice(&s.merchant, &s.eurc, &ONE, &long, &0), Err(Ok(Error::ReferenceTooLong)));
+    assert_eq!(s.onpar.try_create_invoice(&s.merchant, &s.eurc, &ONE, &long, &0), Err(Ok(Error::ReferenceTooLong)));
     let fake_usdc = s.env.register_stellar_asset_contract_v2(Address::generate(&s.env)).address();
-    assert_eq!(s.tender.try_create_invoice(&s.merchant, &fake_usdc, &ONE, &r, &0), Err(Ok(Error::UnsupportedToken)));
+    assert_eq!(s.onpar.try_create_invoice(&s.merchant, &fake_usdc, &ONE, &r, &0), Err(Ok(Error::UnsupportedToken)));
 }
 
 #[test]
 fn admin_functions_require_admin() {
     let s = setup();
-    let res = s.tender.try_set_venue(&Address::generate(&s.env), &VenueKind::Aquarius);
+    let res = s.onpar.try_set_venue(&Address::generate(&s.env), &VenueKind::Aquarius);
     assert!(res.is_err());
     s.env.mock_all_auths();
     for bad in [
@@ -413,7 +413,7 @@ fn admin_functions_require_admin() {
         Guard { max_deviation_bps: 100, max_price_age: 0 },
         Guard { max_deviation_bps: 100, max_price_age: 86_400 },
     ] {
-        assert_eq!(s.tender.try_set_guard(&bad), Err(Ok(Error::InvalidGuard)));
+        assert_eq!(s.onpar.try_set_guard(&bad), Err(Ok(Error::InvalidGuard)));
     }
 }
 
@@ -438,7 +438,7 @@ fn broken_venue_quotes_are_unavailable() {
     MockRouterClient::new(&s.env, &s.router).set_rate(&-1);
     MockPoolClient::new(&s.env, &s.pool).setup(&vec![&s.env, s.usdc.clone(), s.eurc.clone()], &-1);
     for venue in [&s.router, &s.pool] {
-        let res = s.tender.try_quote(&id, &s.usdc, &Some(venue.clone()));
+        let res = s.onpar.try_quote(&id, &s.usdc, &Some(venue.clone()));
         assert_eq!(res, Err(Ok(Error::VenueUnavailable)));
     }
 }
@@ -448,7 +448,7 @@ fn killed_pool_is_unavailable() {
     let s = setup();
     let id = invoice(&s, 10 * ONE, 0);
     MockPoolClient::new(&s.env, &s.pool).kill();
-    assert_eq!(s.tender.try_quote(&id, &s.usdc, &Some(s.pool.clone())), Err(Ok(Error::VenueUnavailable)));
+    assert_eq!(s.onpar.try_quote(&id, &s.usdc, &Some(s.pool.clone())), Err(Ok(Error::VenueUnavailable)));
 }
 
 #[test]
@@ -457,8 +457,8 @@ fn rejects_token_not_in_pool() {
     let id = invoice(&s, 10 * ONE, 0);
     let xlm = s.env.register_stellar_asset_contract_v2(Address::generate(&s.env)).address();
     s.env.mock_all_auths();
-    s.tender.set_feed(&xlm, &s.oracle.address, &Asset::Other(symbol_short!("USDC")));
-    assert_eq!(s.tender.try_quote(&id, &xlm, &Some(s.pool.clone())), Err(Ok(Error::TokenNotInPool)));
+    s.onpar.set_feed(&xlm, &s.oracle.address, &Asset::Other(symbol_short!("USDC")));
+    assert_eq!(s.onpar.try_quote(&id, &xlm, &Some(s.pool.clone())), Err(Ok(Error::TokenNotInPool)));
 }
 
 #[test]
@@ -472,23 +472,23 @@ fn huge_venue_quote_is_rejected_not_trapped() {
     let s = setup();
     let id = invoice(&s, 10 * ONE, 0);
     MockRouterClient::new(&s.env, &s.router).set_rate(&(i128::MAX / (100 * ONE)));
-    let q = s.tender.quote(&id, &s.usdc, &Some(s.router.clone()));
+    let q = s.onpar.quote(&id, &s.usdc, &Some(s.router.clone()));
     assert!(!q.within_guard);
 }
 
 #[test]
 fn admin_handover_needs_acceptance() {
     let s = setup();
-    let old = s.tender.admin();
+    let old = s.onpar.admin();
     let next = Address::generate(&s.env);
-    assert_eq!(s.tender.try_accept_admin(), Err(Ok(Error::NoPendingAdmin)));
+    assert_eq!(s.onpar.try_accept_admin(), Err(Ok(Error::NoPendingAdmin)));
     s.env.mock_all_auths();
-    s.tender.propose_admin(&next);
-    assert_eq!(s.tender.admin(), old);
-    s.tender.accept_admin();
+    s.onpar.propose_admin(&next);
+    assert_eq!(s.onpar.admin(), old);
+    s.onpar.accept_admin();
     assert_eq!(s.env.auths()[0].0, next);
-    assert_eq!(s.tender.admin(), next);
-    assert_eq!(s.tender.try_accept_admin(), Err(Ok(Error::NoPendingAdmin)));
+    assert_eq!(s.onpar.admin(), next);
+    assert_eq!(s.onpar.try_accept_admin(), Err(Ok(Error::NoPendingAdmin)));
 }
 
 #[test]
@@ -497,12 +497,12 @@ fn config_changes_are_published() {
     let s = setup();
     s.env.mock_all_auths();
     let venue = Address::generate(&s.env);
-    s.tender.set_venue(&venue, &VenueKind::Aquarius);
+    s.onpar.set_venue(&venue, &VenueKind::Aquarius);
     assert_eq!(s.env.events().all().events().len(), 1);
-    s.tender.remove_venue(&venue);
-    s.tender.set_guard(&Guard { max_deviation_bps: 50, max_price_age: 600 });
+    s.onpar.remove_venue(&venue);
+    s.onpar.set_guard(&Guard { max_deviation_bps: 50, max_price_age: 600 });
     assert_eq!(s.env.events().all().events().len(), 1);
-    assert_eq!(s.tender.guard().max_deviation_bps, 50);
+    assert_eq!(s.onpar.guard().max_deviation_bps, 50);
 }
 
 #[test]
@@ -510,7 +510,7 @@ fn invoices_are_kept_for_a_month_not_the_network_max() {
     use soroban_sdk::testutils::storage::Persistent as _;
     let s = setup();
     let id = invoice(&s, ONE, 0);
-    let ttl = s.env.as_contract(&s.tender.address, || {
+    let ttl = s.env.as_contract(&s.onpar.address, || {
         s.env.storage().persistent().get_ttl(&crate::DataKey::Invoice(id))
     });
     assert_eq!(ttl, 30 * 17_280);
