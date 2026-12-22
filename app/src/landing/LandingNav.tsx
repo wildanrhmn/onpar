@@ -12,10 +12,21 @@ const LINKS = [
 
 export function LandingNav() {
   const [scrolled, setScrolled] = useState(false);
+  const [hidden, setHidden] = useState(false);
   const marker = useRef<HTMLSpanElement>(null);
 
+  // Out of the way while reading down; back as soon as the reader scrolls up.
   useEffect(() => {
-    const on = () => setScrolled(scrollY > 8);
+    let last = scrollY;
+    const on = () => {
+      const y = scrollY;
+      setScrolled(y > 8);
+      if (y < 120) setHidden(false);
+      else if (y > last + 6) setHidden(true);
+      else if (y < last - 6) setHidden(false);
+      // Small moves don't count, so a trackpad's jitter can't make it flicker.
+      if (Math.abs(y - last) > 6) last = y;
+    };
     on();
     addEventListener("scroll", on, { passive: true });
     return () => removeEventListener("scroll", on);
@@ -35,7 +46,13 @@ export function LandingNav() {
   };
 
   return (
-    <header className={s.nav} data-scrolled={scrolled || undefined}>
+    <header
+      className={s.nav}
+      data-scrolled={scrolled || undefined}
+      data-hidden={hidden || undefined}
+      // Keyboard users tabbing into the nav always see it.
+      onFocus={() => setHidden(false)}
+    >
       <Link to="/" className={s.brand} aria-label="Onpar home">
         <Wordmark />
       </Link>

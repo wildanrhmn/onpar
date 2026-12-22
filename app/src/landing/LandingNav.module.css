@@ -10,6 +10,22 @@
   gap: 16px;
   padding: calc(var(--gutter) + 14px) calc(var(--gutter) + clamp(16px, 3vw, 40px)) 0;
   pointer-events: none;
+  transition: transform 0.55s var(--ease-quint), opacity 0.35s;
+}
+
+.nav[data-hidden] {
+  transform: translateY(-140%);
+  opacity: 0;
+}
+
+.nav[data-hidden] > * {
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav {
+    transition: opacity 0.2s;
+  }
 }
 
 .nav > * {

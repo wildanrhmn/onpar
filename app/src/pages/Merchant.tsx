@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import QRCode from "qrcode";
 import { explorerTx, REFERENCE_MAX_LENGTH, TOKENS, tokenByContract } from "../config/testnet";
 import { ConnectDialog } from "../components/ConnectDialog";
@@ -121,8 +121,12 @@ type CardProps = {
 
 function CreateCard({ created, onCreated, onReset, onConnect }: CardProps) {
   const { wallet } = useWallet();
-  const [token, setToken] = useState(SETTLE.find((t) => t.symbol === "USDC")?.contract ?? SETTLE[0].contract);
-  const [amount, setAmount] = useState("");
+  // The landing page can hand over a starting amount and currency: /links?amount=1000&token=EURC
+  const [params] = useSearchParams();
+  const [token, setToken] = useState(
+    SETTLE.find((t) => t.symbol === params.get("token"))?.contract ?? SETTLE.find((t) => t.symbol === "USDC")?.contract ?? SETTLE[0].contract,
+  );
+  const [amount, setAmount] = useState(() => (/^\d+(\.\d+)?$/.test(params.get("amount") ?? "") ? params.get("amount")! : ""));
   const [reference, setReference] = useState("");
   const [expiry, setExpiry] = useState(EXPIRY[2].seconds);
   const [busy, setBusy] = useState<string | null>(null);

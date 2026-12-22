@@ -1,4 +1,6 @@
 import "./tokens.css";
+import { Answers } from "./Answers";
+import { Closing } from "./Closing";
 import { Developers } from "./Developers";
 import { Facts } from "./Facts";
 import { Hero } from "./Hero";
@@ -20,7 +22,9 @@ export function Landing() {
         <HowItWorks />
         <Merchants />
         <Developers />
+        <Answers />
       </main>
+      <Closing />
     </div>
   );
 }
