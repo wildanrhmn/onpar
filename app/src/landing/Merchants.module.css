@@ -5,181 +5,116 @@
   align-items: end;
 }
 
-.cta {
-  margin-top: 24px;
+.head p {
+  margin: 0;
 }
 
-/* The stage: three cards from the app, each with what it means underneath. */
+/* The stage: the link a merchant shares, and what its payments look like once they land. */
 .stage {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr) minmax(0, 1.25fr);
-  gap: clamp(16px, 2vw, 28px);
-  align-items: start;
+  grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+  gap: clamp(16px, 2vw, 24px);
   margin-top: clamp(40px, 5vw, 64px);
-  padding: clamp(20px, 3vw, 40px);
+  padding: clamp(16px, 3.4vw, 48px);
   border-radius: 28px;
   background: var(--paper);
 }
 
-.slot {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
-  margin: 0;
-}
-
-.slot figcaption {
-  max-width: 22rem;
-  padding: 0 4px;
-  font-size: 14px;
-  line-height: 1.5;
-  color: var(--ink-2);
-}
-
 .card {
-  display: grid;
-  align-content: start;
-  padding: 18px;
-  border-radius: 18px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: clamp(20px, 2.2vw, 28px);
+  border-radius: 20px;
   background: var(--surface);
-  box-shadow: inset 0 0 0 1px var(--line-strong);
+  box-shadow: inset 0 0 0 1px var(--line);
 }
 
-.cardTitle {
+.top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 14px;
   font-size: 15px;
   font-weight: 600;
   letter-spacing: -0.01em;
 }
 
-.cardTitle small {
-  font-size: 12px;
-  font-weight: 400;
-  color: var(--ink-3);
-}
-
-.cardTitle em {
-  padding: 2px 9px;
-  border-radius: 999px;
-  background: var(--wash);
-  font-size: 12px;
-  font-style: normal;
-  font-weight: 600;
-  color: var(--ink-1);
+.open {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--par);
 }
 
 .label {
-  margin: 12px 0 6px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-3);
 }
 
-.cardTitle + .label {
-  margin-top: 0;
+/* --- The link -------------------------------------------------------------------- */
+.link .label {
+  margin-top: 24px;
 }
 
-.amount {
+.due {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 8px 8px 8px 12px;
-  border-radius: 12px;
-  background: var(--well);
-  font-family: var(--display);
-  font-size: 28px;
-  font-weight: 600;
+  gap: 12px;
+  margin-top: 6px;
+  font: 600 clamp(34px, 3.4vw, 44px) / 1 var(--display);
   font-variation-settings: "wdth" 88;
+  letter-spacing: -0.04em;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.03em;
 }
 
-.chip {
+.cur {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 10px 4px 4px;
-  border-radius: 999px;
-  background: var(--surface);
-  box-shadow: inset 0 0 0 1px var(--line-strong);
-  font-family: var(--sans);
-  font-size: 13px;
-  font-weight: 500;
+  gap: 8px;
+  font: 500 16px var(--sans);
   letter-spacing: 0;
 }
 
-.field {
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: var(--well);
-  font-family: var(--mono);
+.share {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-top: 24px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+
+.accepts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-top: auto;
+  padding-top: 24px;
   font-size: 13px;
-}
-
-.segments {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  padding: 3px;
-  border-radius: 12px;
-  background: var(--well);
-  font-size: 12px;
-  text-align: center;
-}
-
-.segments > span:not(.thumb) {
-  position: relative;
-  padding: 7px 0;
   color: var(--ink-3);
 }
 
-.segments > [data-on] {
-  color: var(--ink);
-  font-weight: 600;
+.tokens {
+  display: flex;
+  gap: 14px;
+  color: var(--ink-1);
 }
 
-/* Sits under "1 week", the third of four segments. */
-.thumb {
-  position: absolute;
-  top: 3px;
-  bottom: 3px;
-  left: calc(3px + (100% - 6px) / 2);
-  width: calc((100% - 6px) / 4);
-  border-radius: 9px;
-  background: var(--surface);
-  box-shadow: inset 0 0 0 1px var(--line-strong);
-}
-
-.create {
-  display: grid;
-  place-items: center;
-  height: 42px;
-  margin-top: 16px;
-  border-radius: 999px;
-  background: var(--par);
-  color: #fff;
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.share {
-  justify-items: center;
-  text-align: center;
-}
-
-.share .cardTitle {
-  justify-self: stretch;
+.tokens > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .qr {
-  width: 100%;
-  max-width: 168px;
-  aspect-ratio: 1;
-  margin: 6px 0 14px;
+  flex: none;
+  width: 92px;
+  height: 92px;
+  padding: 10px;
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 1px var(--line);
 }
 
 .qr svg {
@@ -188,24 +123,37 @@
   height: 100%;
 }
 
-.linkText {
-  max-width: 100%;
+.shareText {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.link .shareText .label {
+  margin: 0;
+}
+
+.url {
   overflow: hidden;
-  font-family: var(--mono);
-  font-size: 12px;
-  color: var(--ink-2);
+  font: 400 14px var(--mono);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.copy {
-  justify-self: stretch;
-  margin-top: 12px;
-  padding: 9px 0;
-  border-radius: 999px;
-  box-shadow: inset 0 0 0 1px var(--line-strong);
+.note {
   font-size: 13px;
-  font-weight: 600;
+  color: var(--ink-2);
+}
+
+/* --- The ledger ------------------------------------------------------------------- */
+.cols {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 24px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--ink-3);
 }
 
 .rows {
@@ -215,93 +163,105 @@
 }
 
 .row {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
-  gap: 8px 12px;
-  padding: 12px 0;
-  border-top: 1px solid var(--line);
+  gap: 16px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
 }
 
-.row > span:first-child {
+.paid {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.paid > span {
   display: grid;
   gap: 2px;
   min-width: 0;
 }
 
-.row b {
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-}
-
-.row b small {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--ink-3);
-}
-
-.row > span:first-child > small {
-  font-family: var(--mono);
-  font-size: 11.5px;
-  color: var(--ink-3);
-}
-
-.paidWith {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
+.paid b {
+  font: 400 15px var(--mono);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-.waiting {
-  font-size: 12px;
+.paid b small,
+.got small {
+  font-family: var(--sans);
+  font-size: 13px;
   color: var(--ink-3);
 }
 
-/* The column that never varies. */
+.paid > span > small {
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+.arrow {
+  fill: none;
+  stroke: var(--ink-3);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The same number, row after row: that's the point. */
 .got {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 10px 5px 8px;
-  border-radius: 10px;
-  background: var(--par-soft);
-  font-family: var(--mono);
-  font-size: 12px;
-  font-weight: 600;
+  justify-self: end;
+  font: 600 20px var(--display);
+  font-variation-settings: "wdth" 88;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
   color: var(--par);
   white-space: nowrap;
 }
 
-.got path {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-dasharray: 1;
+.got small {
+  font-weight: 400;
+  letter-spacing: 0;
 }
 
-@media (max-width: 1100px) {
+.sum {
+  display: flex;
+  justify-content: space-between;
+  margin-top: auto;
+  padding-top: 16px;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+.zero {
+  font-family: var(--mono);
+  color: var(--ink);
+}
+
+@media (max-width: 960px) {
+  .head,
   .stage {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr);
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .wide {
-    grid-column: 1 / -1;
-  }
-}
-
-@media (max-width: 760px) {
   .head {
-    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+@media (max-width: 480px) {
+  .row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 12px;
   }
 
-  .stage {
-    grid-template-columns: minmax(0, 1fr);
-    padding: 16px;
+  .arrow {
+    display: none;
+  }
+
+  .got {
+    font-size: 17px;
   }
 }

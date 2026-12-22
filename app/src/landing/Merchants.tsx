@@ -6,26 +6,28 @@ import { bestRoute } from "../lib/onpar";
 import { snapshotCheck } from "../lib/snapshot";
 import type { MainnetSymbol } from "../config/mainnet";
 import { gsap, reduceMotion } from "../effects/motion";
-import { PillLink } from "../ui/Pill";
 import { TokenIcon } from "../ui/TokenChip";
 import { asked } from "./scale";
 import p from "./panel.module.css";
 import s from "./Merchants.module.css";
 
 const AMOUNT = money(COMPARED_AMOUNT, 7, { max: 2, min: 2 });
-const EXPIRY = ["1 hour", "1 day", "1 week", "Never"];
 const LINK_PATH = "/pay/46";
+const TWO_DP = { minimumFractionDigits: 2, maximumFractionDigits: 2 } as const;
 
-// Older links, settled at the cheapest fair route from the 22 Dec prices.
-const PAID: { id: string; out: MainnetSymbol; pay: MainnetSymbol }[] = [
-  { id: "0045", out: "EURC", pay: "XLM" },
-  { id: "0044", out: "USDC", pay: "EURC" },
-  { id: "0043", out: "USDC", pay: "XLM" },
+// Earlier EURC invoices, each paid in a different currency at the cheapest fair route from the 22 Dec prices.
+const PAID: { id: string; pay: MainnetSymbol }[] = [
+  { id: "0045", pay: "XLM" },
+  { id: "0044", pay: "USDC" },
+  { id: "0043", pay: "EURC" },
 ];
-const paidWith = (out: MainnetSymbol, pay: MainnetSymbol) =>
-  bestRoute(snapshotCheck(out, pay, COMPARED_AMOUNT)?.routes ?? [])?.quote?.amount_in ?? null;
+function paidWith(pay: MainnetSymbol): string {
+  if (pay === "EURC") return AMOUNT;
+  const best = bestRoute(snapshotCheck("EURC", pay, COMPARED_AMOUNT)?.routes ?? []);
+  return best?.quote ? asked(best.quote.amount_in).toLocaleString("en-US", TWO_DP) : "";
+}
 
-/** What a merchant works with: make a link, share it, and see each payment land as the exact invoice. */
+/** What a merchant sees: the link they share, and every payment landing as the exact invoice. */
 export function Merchants() {
   const root = useRef<HTMLElement>(null);
   const [qr, setQr] = useState("");
@@ -37,40 +39,31 @@ export function Merchants() {
     );
   }, []);
 
+  // Starts as the cards come into view and is done in about a second: the link is made, then
+  // each payment lands as the same amount.
   useLayoutEffect(() => {
     const el = root.current;
     if (!el || reduceMotion()) return;
     const ctx = gsap.context(() => {
       gsap.from("[data-rise]", {
-        y: 28,
+        y: 24,
         opacity: 0,
-        duration: 0.9,
+        duration: 0.8,
         stagger: 0.08,
         ease: "expo.out",
         scrollTrigger: { trigger: el, start: "top 75%", once: true },
       });
 
-      const amount = el.querySelector("[data-amount]")!;
+      const due = el.querySelector("[data-due]")!;
       const n = { v: 0 };
-      const tl = gsap.timeline({ scrollTrigger: { trigger: "[data-stage]", start: "top 70%", once: true } });
-      tl.from("[data-card]", { y: 24, opacity: 0, duration: 0.8, stagger: 0.1, ease: "expo.out" })
-        .to(
-          n,
-          {
-            v: Number(COMPARED_AMOUNT / 10_000_000n),
-            duration: 0.9,
-            ease: "power2.out",
-            onUpdate: () => (amount.textContent = n.v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })),
-          },
-          0.3,
-        )
-        .fromTo("[data-thumb]", { xPercent: -100 }, { xPercent: 0, duration: 0.5, ease: "power3.inOut" }, 0.9)
-        .to("[data-create]", { scale: 0.96, duration: 0.12, yoyo: true, repeat: 1, ease: "power1.inOut" }, 1.4)
-        .fromTo("[data-qr]", { clipPath: "inset(0 0 100% 0)" }, { clipPath: "inset(0 0 0% 0)", duration: 0.8, ease: "power2.inOut" }, 1.6)
-        .from("[data-share-line]", { opacity: 0, y: 6, duration: 0.4, stagger: 0.08 }, 1.9)
-        .from("[data-row]", { opacity: 0, y: -10, duration: 0.5, stagger: 0.12, ease: "power3.out" }, 2.1)
-        .from("[data-got]", { opacity: 0, scale: 0.85, duration: 0.4, stagger: 0.12, ease: "back.out(2)" }, 2.5)
-        .fromTo("[data-tick]", { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.3, stagger: 0.12 }, 2.6);
+      gsap
+        .timeline({ scrollTrigger: { trigger: "[data-stage]", start: "top 75%", once: true }, defaults: { ease: "expo.out" } })
+        .from("[data-card]", { y: 40, opacity: 0, duration: 0.9, stagger: 0.12 })
+        .to(n, { v: 1000, duration: 0.9, ease: "power3.out", onUpdate: () => (due.textContent = n.v.toLocaleString("en-US", TWO_DP)) }, 0.1)
+        .fromTo("[data-qr]", { clipPath: "inset(0 0 100% 0)" }, { clipPath: "inset(0 0 0% 0)", duration: 0.7, ease: "power2.inOut" }, 0.25)
+        .from("[data-row]", { x: -16, opacity: 0, duration: 0.6, stagger: 0.09 }, 0.3)
+        .from("[data-got]", { scale: 0.9, opacity: 0, transformOrigin: "right center", duration: 0.5, stagger: 0.09, ease: "back.out(2)" }, 0.5)
+        .from("[data-sum]", { opacity: 0, duration: 0.4 }, 0.8);
     }, el);
     return () => ctx.revert();
   }, []);
@@ -82,105 +75,83 @@ export function Merchants() {
           <h2 id="merchants-title" className={p.h2} data-rise>
             Bill in the currency you keep. <span className={p.dim}>Receive exactly that.</span>
           </h2>
-          <div data-rise>
-            <p className={p.lead}>
-              Customers pay in USDC, EURC or XLM. Whatever they choose, the payment lands in your wallet in your currency, to the
-              last cent of the invoice.
-            </p>
-            <PillLink to="/links" className={s.cta}>
-              Create a payment link
-            </PillLink>
-          </div>
+          <p className={p.lead} data-rise>
+            Customers pay in USDC, EURC or XLM. You get the invoice amount, to the cent.
+          </p>
         </header>
 
         <div className={s.stage} data-stage aria-hidden="true">
-          <figure className={s.slot}>
-            <div className={s.card} data-card>
-              <span className={s.cardTitle}>New payment link</span>
-              <span className={s.label}>Amount</span>
-              <div className={s.amount}>
-                <span data-amount>{AMOUNT}</span>
-                <span className={s.chip}>
-                  <TokenIcon symbol="EURC" size={20} />
-                  EURC
+          <div className={`${s.card} ${s.link}`} data-card>
+            <div className={s.top}>
+              <span>Invoice 0046</span>
+              <span className={s.open}>Open</span>
+            </div>
+            <span className={s.label}>Amount due</span>
+            <div className={s.due}>
+              <span data-due>{AMOUNT}</span>
+              <span className={s.cur}>
+                <TokenIcon symbol="EURC" size={22} />
+                EURC
+              </span>
+            </div>
+            <div className={s.share}>
+              <div className={s.qr} data-qr dangerouslySetInnerHTML={{ __html: qr }} />
+              <div className={s.shareText}>
+                <span className={s.label}>Payment link</span>
+                <span className={s.url}>
+                  {location.host}
+                  {LINK_PATH}
                 </span>
+                <span className={s.note}>Expires in 7 days</span>
               </div>
-              <span className={s.label}>Reference</span>
-              <div className={s.field}>ORDER-2045</div>
-              <span className={s.label}>Link expires after</span>
-              <div className={s.segments}>
-                <span className={s.thumb} data-thumb />
-                {EXPIRY.map((e) => (
-                  <span key={e} data-on={e === "1 week" || undefined}>
-                    {e}
+            </div>
+            <div className={s.accepts}>
+              <span>Customer can pay with</span>
+              <span className={s.tokens}>
+                {(["USDC", "EURC", "XLM"] as const).map((t) => (
+                  <span key={t}>
+                    <TokenIcon symbol={t} size={18} />
+                    {t}
                   </span>
                 ))}
-              </div>
-              <span className={s.create} data-create>
-                Create payment link
               </span>
             </div>
-            <figcaption>No account to open. Connect a Stellar wallet and make a link.</figcaption>
-          </figure>
+          </div>
 
-          <figure className={s.slot}>
-            <div className={`${s.card} ${s.share}`} data-card>
-              <span className={s.cardTitle}>
-                Invoice 0046 <em>Open</em>
-              </span>
-              <div className={s.qr} data-qr dangerouslySetInnerHTML={{ __html: qr }} />
-              <span className={s.linkText} data-share-line>
-                {location.host}
-                {LINK_PATH}
-              </span>
-              <span className={s.copy} data-share-line>
-                Copy link
-              </span>
+          <div className={`${s.card} ${s.ledger}`} data-card>
+            <div className={s.top}>
+              <span>Paid invoices</span>
             </div>
-            <figcaption>Share the link or its QR code. It expires when you choose, and you can cancel it any time.</figcaption>
-          </figure>
-
-          <figure className={`${s.slot} ${s.wide}`}>
-            <div className={s.card} data-card>
-              <span className={s.cardTitle}>
-                Your links <small>3 paid · 1 open</small>
-              </span>
-              <ul className={s.rows}>
-                <li className={s.row} data-row>
-                  <span>
-                    <b>
-                      {AMOUNT} <small>EURC</small>
-                    </b>
-                    <small>0046 · ORDER-2045</small>
+            <div className={s.cols}>
+              <span>Customer paid</span>
+              <span>You received</span>
+            </div>
+            <ul className={s.rows}>
+              {PAID.map((r) => (
+                <li key={r.id} className={s.row} data-row>
+                  <span className={s.paid}>
+                    <TokenIcon symbol={r.pay} size={22} />
+                    <span>
+                      <b>
+                        {paidWith(r.pay)} <small>{r.pay}</small>
+                      </b>
+                      <small>Invoice {r.id}</small>
+                    </span>
                   </span>
-                  <span className={s.waiting}>Waiting for payment</span>
+                  <svg className={s.arrow} viewBox="0 0 24 12" width="24" height="12">
+                    <path d="M0 6h22M17 1l5 5-5 5" />
+                  </svg>
+                  <span className={s.got} data-got>
+                    {AMOUNT} <small>EURC</small>
+                  </span>
                 </li>
-                {PAID.map((r) => {
-                  const paid = paidWith(r.out, r.pay);
-                  return (
-                    <li key={r.id} className={s.row} data-row>
-                      <span>
-                        <b>
-                          {AMOUNT} <small>{r.out}</small>
-                        </b>
-                        <small className={s.paidWith}>
-                          {r.id} · paid with <TokenIcon symbol={r.pay} size={14} />
-                          {paid === null ? "" : asked(paid).toLocaleString("en-US", { minimumFractionDigits: 2 })} {r.pay}
-                        </small>
-                      </span>
-                      <span className={s.got} data-got>
-                        <svg viewBox="0 0 16 16" width="14" height="14">
-                          <path data-tick d="M3.5 8.5l3 3 6-7" pathLength={1} />
-                        </svg>
-                        {AMOUNT} {r.out}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
+              ))}
+            </ul>
+            <div className={s.sum} data-sum>
+              <span>Kept by Onpar</span>
+              <span className={s.zero}>0.00 EURC</span>
             </div>
-            <figcaption>Every payment arrives as the invoice amount, whatever it was paid with. Onpar takes no cut.</figcaption>
-          </figure>
+          </div>
         </div>
       </div>
     </section>

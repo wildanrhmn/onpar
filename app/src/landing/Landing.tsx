@@ -1,4 +1,5 @@
 import "./tokens.css";
+import { Developers } from "./Developers";
 import { Facts } from "./Facts";
 import { Hero } from "./Hero";
 import { HiddenCost } from "./HiddenCost";
@@ -18,6 +19,7 @@ export function Landing() {
         <HiddenCost />
         <HowItWorks />
         <Merchants />
+        <Developers />
       </main>
     </div>
   );
