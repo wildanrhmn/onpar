@@ -1,0 +1,307 @@
+.head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr);
+  gap: clamp(24px, 5vw, 80px);
+  align-items: end;
+}
+
+.cta {
+  margin-top: 24px;
+}
+
+/* The stage: three cards from the app, each with what it means underneath. */
+.stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr) minmax(0, 1.25fr);
+  gap: clamp(16px, 2vw, 28px);
+  align-items: start;
+  margin-top: clamp(40px, 5vw, 64px);
+  padding: clamp(20px, 3vw, 40px);
+  border-radius: 28px;
+  background: var(--paper);
+}
+
+.slot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  margin: 0;
+}
+
+.slot figcaption {
+  max-width: 22rem;
+  padding: 0 4px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+.card {
+  display: grid;
+  align-content: start;
+  padding: 18px;
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+.cardTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 14px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.cardTitle small {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--ink-3);
+}
+
+.cardTitle em {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--wash);
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 600;
+  color: var(--ink-1);
+}
+
+.label {
+  margin: 12px 0 6px;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.cardTitle + .label {
+  margin-top: 0;
+}
+
+.amount {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 8px 8px 12px;
+  border-radius: 12px;
+  background: var(--well);
+  font-family: var(--display);
+  font-size: 28px;
+  font-weight: 600;
+  font-variation-settings: "wdth" 88;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 4px;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.field {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--well);
+  font-family: var(--mono);
+  font-size: 13px;
+}
+
+.segments {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--well);
+  font-size: 12px;
+  text-align: center;
+}
+
+.segments > span:not(.thumb) {
+  position: relative;
+  padding: 7px 0;
+  color: var(--ink-3);
+}
+
+.segments > [data-on] {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* Sits under "1 week", the third of four segments. */
+.thumb {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: calc(3px + (100% - 6px) / 2);
+  width: calc((100% - 6px) / 4);
+  border-radius: 9px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+.create {
+  display: grid;
+  place-items: center;
+  height: 42px;
+  margin-top: 16px;
+  border-radius: 999px;
+  background: var(--par);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.share {
+  justify-items: center;
+  text-align: center;
+}
+
+.share .cardTitle {
+  justify-self: stretch;
+}
+
+.qr {
+  width: 100%;
+  max-width: 168px;
+  aspect-ratio: 1;
+  margin: 6px 0 14px;
+}
+
+.qr svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.linkText {
+  max-width: 100%;
+  overflow: hidden;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ink-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.copy {
+  justify-self: stretch;
+  margin-top: 12px;
+  padding: 9px 0;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+
+.row > span:first-child {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.row b {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.row b small {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-3);
+}
+
+.row > span:first-child > small {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--ink-3);
+}
+
+.paidWith {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.waiting {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+/* The column that never varies. */
+.got {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px 5px 8px;
+  border-radius: 10px;
+  background: var(--par-soft);
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--par);
+  white-space: nowrap;
+}
+
+.got path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+}
+
+@media (max-width: 1100px) {
+  .stage {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr);
+  }
+
+  .wide {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 760px) {
+  .head {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .stage {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 16px;
+  }
+}

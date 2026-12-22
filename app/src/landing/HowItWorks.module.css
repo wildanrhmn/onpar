@@ -1,0 +1,399 @@
+.title {
+  max-width: 34rem;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(40px, 6vw, 96px);
+  margin-top: clamp(40px, 5vw, 72px);
+}
+
+/* Steps, with a rail that fills as the page scrolls past them. */
+.steps {
+  position: relative;
+  margin: 0;
+  padding: 0 0 0 44px;
+  list-style: none;
+}
+
+.rail {
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  left: 13px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--line-strong);
+}
+
+.rail > span {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--par);
+  transform-origin: top;
+  transform: scaleY(0);
+}
+
+.step {
+  position: relative;
+  min-height: 52svh;
+  padding-bottom: 48px;
+  color: var(--ink-3);
+  transition: color 0.4s var(--ease-quint);
+}
+
+.step:last-child {
+  min-height: 0;
+  padding-bottom: 24svh;
+}
+
+.step[data-active] {
+  color: var(--ink);
+}
+
+.num {
+  position: absolute;
+  top: 0;
+  left: -44px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line-strong);
+  font-family: var(--mono);
+  font-size: 13px;
+  transition: background 0.4s var(--ease-quint), color 0.4s var(--ease-quint), box-shadow 0.4s var(--ease-quint);
+}
+
+.step[data-active] .num {
+  background: var(--par);
+  color: #fff;
+  box-shadow: 0 0 0 4px var(--surface);
+}
+
+.step h3 {
+  margin: 0;
+  font-family: var(--display);
+  font-size: clamp(24px, 2.3vw, 32px);
+  font-weight: 600;
+  font-variation-settings: "wdth" 88;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+}
+
+.step p {
+  max-width: 26rem;
+  margin: 12px 0 0;
+  font-size: 17px;
+  line-height: 1.55;
+  color: var(--ink-2);
+  opacity: 0.55;
+  transition: opacity 0.4s var(--ease-quint);
+}
+
+.step[data-active] p {
+  opacity: 1;
+}
+
+.inline {
+  display: none;
+}
+
+/* The pinned card. */
+.stage {
+  position: sticky;
+  top: max(96px, calc(50svh - 230px));
+  align-self: start;
+  padding: clamp(20px, 3vw, 40px);
+  border-radius: 24px;
+  background: var(--well);
+}
+
+.note {
+  margin-top: 14px;
+  font-size: 13px;
+  color: var(--ink-3);
+  text-align: center;
+}
+
+.card {
+  max-width: 420px;
+  margin: 0 auto;
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: var(--lift);
+}
+
+.cardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+.status {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--wash);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-1);
+}
+
+.status[data-status="Checking"] {
+  background: var(--par-soft);
+  color: var(--par);
+}
+
+.status[data-status="Paid"] {
+  background: var(--par);
+  color: #fff;
+}
+
+/* All faces share one grid cell, so the card is as tall as the tallest and never jumps. */
+.faces {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.face {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 22px 20px 20px;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(10px);
+  transition: opacity 0.35s var(--ease-quint), transform 0.5s var(--ease-quint), visibility 0s 0.35s;
+}
+
+.face[data-shown] {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition: opacity 0.45s var(--ease-quint) 0.1s, transform 0.6s var(--ease-quint) 0.1s, visibility 0s;
+}
+
+.label {
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+.big {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--display);
+  font-size: 40px;
+  font-weight: 600;
+  font-variation-settings: "wdth" 88;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.big small {
+  font-size: 20px;
+  color: var(--ink-3);
+  letter-spacing: -0.02em;
+}
+
+.rows {
+  margin: 0;
+}
+
+.rows > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+
+.rows dt {
+  color: var(--ink-3);
+}
+
+.rows dd {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 13px;
+}
+
+.action {
+  display: grid;
+  place-items: center;
+  height: 44px;
+  border-radius: 999px;
+  background: var(--par);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.tokens {
+  display: flex;
+  gap: 8px;
+}
+
+.token {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 6px 6px;
+  border-radius: 999px;
+  box-shadow: 0 0 0 1px var(--line-strong);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+
+.token[data-picked] {
+  box-shadow: 0 0 0 2px var(--par);
+  color: var(--ink);
+}
+
+.scale {
+  margin: 8px 0 18px;
+}
+
+.routes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.routes li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 64px 56px;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+
+.mono {
+  font-family: var(--mono);
+  font-size: 13px;
+  text-align: right;
+}
+
+.routes em {
+  justify-self: end;
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--par);
+}
+
+.routes li[data-state="refused"] {
+  color: var(--ink-3);
+}
+
+.routes li[data-state="refused"] em {
+  color: var(--over);
+}
+
+.paid {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--par-soft);
+}
+
+.paid b {
+  display: block;
+  font-size: 16px;
+}
+
+.paid small {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.tick {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--par);
+  color: #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .face,
+  .face[data-shown] {
+    transform: none;
+    transition: none;
+  }
+}
+
+/* Phones: no pinning; each step shows its own card. */
+@media (max-width: 900px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .stage,
+  .rail {
+    display: none;
+  }
+
+  .steps {
+    padding-left: 0;
+  }
+
+  .step,
+  .step:last-child {
+    min-height: 0;
+    padding: 0 0 40px;
+    color: var(--ink);
+  }
+
+  .step p {
+    opacity: 1;
+  }
+
+  .num {
+    position: static;
+    margin-bottom: 14px;
+    background: var(--par);
+    color: #fff;
+  }
+
+  /* A card per step only needs that step's face. */
+  .inline .face:not([data-shown]) {
+    display: none;
+  }
+
+  .inline {
+    display: block;
+    margin-top: 20px;
+    padding: 16px;
+    border-radius: 20px;
+    background: var(--well);
+  }
+}
+
+@media (max-width: 480px) {
+  .routes li {
+    grid-template-columns: minmax(0, 1fr) auto 56px;
+  }
+
+  .asked {
+    display: none;
+  }
+}

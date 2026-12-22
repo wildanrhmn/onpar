@@ -62,7 +62,10 @@ export function PayCard(p: Props) {
   else label = `Pay ${payAmount} ${inTok.symbol}`;
 
   let foot: string | undefined;
-  if (q) foot = `Fair price ${money(q.fair_in, inTok.decimals, { min: 4, roundUp: true })} · ${selected?.venue ? signedPercent(q.deviation_bps) : "no exchange"}`;
+  // A swap signs a small ceiling above the quote; whatever isn't used comes back in the same transaction.
+  if (q && selected?.venue)
+    foot = `Fair price ${money(q.fair_in, inTok.decimals, { min: 4, roundUp: true })} · ${signedPercent(q.deviation_bps)} · at most ${money(maxIn, inTok.decimals, { min: 4, roundUp: true })}`;
+  else if (q) foot = `Fair price ${money(q.fair_in, inTok.decimals, { min: 4, roundUp: true })} · no exchange`;
   else if (p.balances) foot = `Balance ${held == null ? "0" : money(held, inTok.decimals, { max: 2 })} ${inTok.symbol}`;
 
   return (

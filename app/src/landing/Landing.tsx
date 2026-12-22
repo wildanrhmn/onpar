@@ -2,8 +2,10 @@ import "./tokens.css";
 import { Facts } from "./Facts";
 import { Hero } from "./Hero";
 import { HiddenCost } from "./HiddenCost";
+import { HowItWorks } from "./HowItWorks";
 import { useTitle } from "../hooks/useTitle";
 import { LandingNav } from "./LandingNav";
+import { Merchants } from "./Merchants";
 
 export function Landing() {
   useTitle();
@@ -14,6 +16,8 @@ export function Landing() {
         <Hero />
         <Facts />
         <HiddenCost />
+        <HowItWorks />
+        <Merchants />
       </main>
     </div>
   );
