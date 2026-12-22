@@ -1,7 +1,6 @@
 @import "@fontsource-variable/geist/index.css";
 @import "@fontsource-variable/geist-mono/index.css";
 
-/* Leyden's system, turned to white. */
 :root {
   --bg: #ffffff;
   --bg-subtle: #f6f7f9;

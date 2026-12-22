@@ -26,6 +26,7 @@ import {
   type Payment,
   type RouteQuote,
 } from "../lib/onpar";
+import { useTitle } from "../lib/useTitle";
 import { useWallet } from "../lib/wallet-context";
 import { Leg } from "../ui/Leg";
 import { Num } from "../ui/Num";
@@ -126,6 +127,9 @@ export function Checkout() {
   }
 
   const phase = loaded.state === "ready" ? (payment ? "paid" : payable ? "open" : "closed") : loaded.state;
+  useTitle(
+    invoice ? (payment ? `Paid ${amountOf(invoice)}` : payable ? `Pay ${amountOf(invoice)}` : `Invoice ${invoiceNumber(id)}`) : `Invoice ${invoiceNumber(id)}`,
+  );
 
   return (
     <>

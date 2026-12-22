@@ -14,6 +14,7 @@ import { day, invoiceNumber } from "../lib/format";
 import { friendly } from "../lib/messages";
 import { gsap, reduceMotion } from "../lib/motion";
 import { cancelInvoice, createInvoice, invoicesOf } from "../lib/onpar";
+import { useTitle } from "../lib/useTitle";
 import { useWallet } from "../lib/wallet-context";
 import { Leg } from "../ui/Leg";
 import { Pill } from "../ui/Pill";
@@ -31,6 +32,7 @@ const EXPIRY = [
 type Created = { id: bigint; url: string; expiresAt: bigint };
 
 export function Merchant() {
+  useTitle("Payment links");
   const { wallet, refresh } = useWallet();
   const [connecting, setConnecting] = useState(false);
   const [rows, setRows] = useState<{ owner: string; rows: Row[]; now: number } | null>(null);

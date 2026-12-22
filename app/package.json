@@ -9,12 +9,15 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "check:mainnet": "node scripts/mainnet-check.ts",
-    "test": "vitest run"
+    "test": "vitest run",
+    "snapshot": "node scripts/snapshot.ts"
   },
   "dependencies": {
     "@creit.tech/stellar-wallets-kit": "^2.8.0",
     "@fontsource-variable/geist": "^5.3.1",
     "@fontsource-variable/geist-mono": "^5.3.1",
+    "@fontsource-variable/instrument-sans": "^5.3.1",
+    "@number-flow/react": "^0.6.2",
     "@stellar/stellar-sdk": "^17.5.0",
     "buffer": "^6.0.3",
     "gsap": "^3.15.1",

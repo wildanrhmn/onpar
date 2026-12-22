@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes } from "react";
+import { Link, type LinkProps } from "react-router-dom";
 import s from "./ui.module.css";
 
 type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
@@ -19,4 +20,9 @@ export function Pill({ tone = "mint", block, busy, disabled, className, children
       {busy && <span className={s.dots} aria-hidden="true"><i /><i /><i /></span>}
     </button>
   );
+}
+
+/** A link that looks like a pill, for actions that go somewhere rather than do something. */
+export function PillLink({ tone = "mint", className, ...rest }: LinkProps & { tone?: "mint" | "ghost" | "ink" }) {
+  return <Link className={`${s.pill} ${s[tone]} ${className ?? ""}`} {...rest} />;
 }

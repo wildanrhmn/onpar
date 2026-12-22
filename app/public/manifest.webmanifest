@@ -1,0 +1,13 @@
+{
+  "name": "Onpar",
+  "short_name": "Onpar",
+  "description": "Fair-rate payments on Stellar",
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ],
+  "start_url": "/",
+  "display": "standalone",
+  "theme_color": "#f2f3ef",
+  "background_color": "#f2f3ef"
+}

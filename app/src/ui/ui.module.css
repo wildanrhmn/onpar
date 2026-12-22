@@ -2,7 +2,7 @@
 .wordmark {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   font-weight: 600;
   font-size: 18px;
   letter-spacing: -0.025em;
@@ -199,9 +199,16 @@ input.legAmount::placeholder {
   place-items: center;
   flex-shrink: 0;
   border-radius: 50%;
+  background: var(--ink-3, #888);
   color: #fff;
   font-weight: 600;
   line-height: 1;
+}
+
+.tokenLogo {
+  flex-shrink: 0;
+  display: block;
+  border-radius: 50%;
 }
 
 @media (max-width: 760px) {

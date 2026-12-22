@@ -6,6 +6,7 @@ import type { RouteQuote } from "./onpar.ts";
 
 // Same settings as the deployed guard (scripts/testnet.env).
 export const MAX_DEVIATION_BPS = 100n;
+export const MAX_DEVIATION_PCT = Number(MAX_DEVIATION_BPS) / 100;
 export const MAX_PRICE_AGE = 900;
 
 // Simulation needs an existing source account; it is never signed for. This is Circle's USDC issuer.
@@ -69,6 +70,15 @@ export async function venueQuote(server: rpc.Server, venue: Venue, tokenIn: stri
 
 export const venuesBetween = (a: MainnetSymbol, b: MainnetSymbol) =>
   MAINNET.venues.filter((v) => v.kind === "Soroswap" || ((v.pair as readonly string[]).includes(a) && (v.pair as readonly string[]).includes(b)));
+
+/** The payments the site compares: 1,000 of the merchant's currency, paid with another token. */
+export const COMPARED_AMOUNT = 10_000_000_000n;
+export const COMPARED_PAIRS = [
+  { out: "USDC", pay: "XLM" },
+  { out: "EURC", pay: "XLM" },
+  { out: "USDC", pay: "EURC" },
+  { out: "EURC", pay: "USDC" },
+] as const satisfies readonly { out: MainnetSymbol; pay: MainnetSymbol }[];
 
 export type Check = { fair: bigint; oldestPriceAt: number; stale: boolean; routes: RouteQuote[] };
 

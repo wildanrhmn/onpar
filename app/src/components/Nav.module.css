@@ -36,7 +36,8 @@
   position: relative;
 }
 
-.cta {
+/* Scoped so it outranks the pill's own size. */
+.end .cta {
   height: 40px;
   padding: 0 18px;
   font-size: 14px;

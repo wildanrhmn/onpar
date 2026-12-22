@@ -115,3 +115,14 @@ button.row:disabled {
   font-size: 12.5px;
   color: var(--ink-3);
 }
+
+/* On phones the venue name gets the full width; the amount moves down beside the verdict. */
+@media (max-width: 420px) {
+  .row {
+    grid-template-areas: "name name" "side amount";
+  }
+
+  .row[data-state="none"] {
+    grid-template-areas: "name name" "amount amount";
+  }
+}

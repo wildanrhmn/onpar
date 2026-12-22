@@ -4,13 +4,14 @@ import { TOKENS } from "../config";
 import { money, shortAddress } from "../lib/format";
 import { friendly } from "../lib/messages";
 import { useWallet } from "../lib/wallet-context";
-import { Pill } from "../ui/Pill";
+import { Pill, PillLink } from "../ui/Pill";
 import { TokenIcon } from "../ui/TokenChip";
 import { Wordmark } from "../ui/Wordmark";
 import { ConnectDialog } from "./ConnectDialog";
 import s from "./Nav.module.css";
 
-export function Nav() {
+/** On the landing page the nav points into the app; inside it, it holds the wallet. */
+export function Nav({ landing = false }: { landing?: boolean }) {
   const { wallet, balances, disconnect, addDemoFunds } = useWallet();
   const [connecting, setConnecting] = useState(false);
   const [open, setOpen] = useState(false);
@@ -51,7 +52,11 @@ export function Nav() {
           <Wordmark />
         </Link>
         <div className={s.end} ref={box}>
-          {wallet ? (
+          {landing ? (
+            <PillLink tone="ink" to="/links" className={s.cta}>
+              Open app <span aria-hidden="true">→</span>
+            </PillLink>
+          ) : wallet ? (
             <>
               <button className={s.wallet} aria-expanded={open} aria-haspopup="true" onClick={() => setOpen((o) => !o)}>
                 <span className={s.dot} aria-hidden="true" />

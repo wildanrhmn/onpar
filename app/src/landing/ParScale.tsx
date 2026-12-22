@@ -1,0 +1,65 @@
+import { useLayoutEffect, useRef } from "react";
+import { MAX_DEVIATION_PCT } from "../lib/market";
+import { gsap, reduceMotion } from "../lib/motion";
+import type { RouteQuote } from "../lib/onpar";
+import { BREAK, LIMIT, overBy, PAR, pct, place } from "./scale";
+import s from "./ParScale.module.css";
+
+type Props = {
+  routes: RouteQuote[];
+  ready: boolean;
+  stale?: boolean;
+  hover?: string | null;
+  className?: string;
+};
+
+/** The par line: market price at the tick, the allowance as a band, each quote as a dot. */
+export function ParScale({ routes, ready, stale = false, hover = null, className }: Props) {
+  const root = useRef<HTMLDivElement>(null);
+  const quoted = routes.filter((r) => r.quote);
+  const broken = quoted.some((r) => pct(r.quote!.deviation_bps) > BREAK);
+  const sig = quoted.map((r) => `${r.venue}:${r.quote!.deviation_bps}`).join("|");
+
+  // Dots leave the par line and travel to where their quote sits.
+  useLayoutEffect(() => {
+    const el = root.current;
+    if (!el || !ready || reduceMotion()) return;
+    const ctx = gsap.context(() => {
+      gsap.from("[data-dot]", { left: `${PAR}%`, opacity: 0, duration: 1.1, ease: "expo.out", stagger: 0.08, delay: 0.2 });
+      gsap.from("[data-break]", { opacity: 0, scaleY: 0.4, duration: 0.5, delay: 0.7 });
+    }, el);
+    return () => ctx.revert();
+  }, [ready, sig]);
+
+  return (
+    <div ref={root} className={[s.scale, className].filter(Boolean).join(" ")} data-stale={stale || undefined} aria-hidden="true">
+      <div className={s.track}>
+        <span className={s.under} style={{ width: `${PAR}%` }} />
+        <span className={s.band} style={{ left: `${PAR}%`, width: `${LIMIT - PAR}%` }} />
+        <span className={s.over} style={{ left: `${LIMIT}%` }} />
+        <span className={s.par} style={{ left: `${PAR}%` }} />
+        <span className={s.limit} style={{ left: `${LIMIT}%` }} />
+        {broken && <span className={s.break} data-break style={{ left: "88%" }} />}
+        {quoted.map((r) => {
+          const dev = pct(r.quote!.deviation_bps);
+          return (
+            <span
+              key={r.venue}
+              data-dot
+              className={s.dot}
+              data-state={r.quote!.within_guard ? "fair" : "refused"}
+              data-hover={hover === r.venue || undefined}
+              style={{ left: `${place(dev)}%` }}
+            >
+              {dev > BREAK && <b>{overBy(r.quote!)}</b>}
+            </span>
+          );
+        })}
+      </div>
+      <div className={s.ticks}>
+        <span style={{ left: `${PAR}%` }}>Market</span>
+        <span style={{ left: `${LIMIT}%` }}>+{MAX_DEVIATION_PCT}%</span>
+      </div>
+    </div>
+  );
+}

@@ -1,5 +1,4 @@
-// Ambient fluid behind the page, ported from Leyden's fluid.js (MIT, same author): a
-// stable-fluids velocity solver on WebGL2 where each pixel is tinted by how fast the fluid
+// Ambient fluid behind the page: a stable-fluids velocity solver on WebGL2 where each pixel is tinted by how fast the fluid
 // moves there. The cursor drives the brush; when it rests, an auto-pilot glides instead.
 
 export interface FluidOptions {
