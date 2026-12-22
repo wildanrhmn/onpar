@@ -6,11 +6,8 @@
   margin-top: 48px;
   padding: 6px;
   border-radius: 28px;
-  background: rgb(255 255 255 / 0.72);
-  border: 1px solid var(--line);
-  box-shadow: var(--shadow-card);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
   text-align: left;
 }
 
@@ -24,7 +21,7 @@
   margin: -14px auto;
   border-radius: 12px;
   border: 4px solid #fff;
-  background: var(--bg-subtle);
+  background: var(--well);
   color: var(--ink-2);
 }
 

@@ -14,7 +14,7 @@
   margin: 12px 12px 6px;
   font-size: 14px;
   text-align: center;
-  color: var(--bad-ink);
+  color: var(--over);
 }
 
 .note {
@@ -32,7 +32,7 @@
   gap: 14px;
   padding: 18px 20px;
   border-radius: 22px;
-  background: var(--fair-soft);
+  background: var(--par-soft);
 }
 
 .check {
@@ -42,8 +42,8 @@
   height: 44px;
   flex-shrink: 0;
   border-radius: 50%;
-  background: var(--mint);
-  color: var(--on-mint);
+  background: var(--par);
+  color: #fff;
 }
 
 .paidTitle {

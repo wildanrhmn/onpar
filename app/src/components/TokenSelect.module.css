@@ -10,8 +10,8 @@
   height: 38px;
   padding: 0 12px 0 6px;
   border-radius: 999px;
-  background: #fff;
-  border: 1px solid var(--line);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
   font-size: 15px;
   font-weight: 600;
   letter-spacing: -0.01em;
@@ -20,8 +20,7 @@
 }
 
 .chip:hover:not(:disabled) {
-  border-color: var(--line-strong);
-  box-shadow: 0 4px 12px -6px rgb(10 12 20 / 0.2);
+  background: var(--paper);
 }
 
 .chip:disabled {
@@ -43,23 +42,20 @@
   padding: 6px;
   list-style: none;
   border-radius: 18px;
-  background: rgb(255 255 255 / 0.94);
-  border: 1px solid var(--line);
-  box-shadow: 0 24px 48px -16px rgb(10 12 20 / 0.25);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  background: var(--surface);
+  box-shadow: var(--float);
   opacity: 0;
   visibility: hidden;
   transform: translateY(-6px) scale(0.98);
   transform-origin: top right;
-  transition: opacity 0.18s ease, transform 0.3s var(--ease-out), visibility 0s linear 0.3s;
+  transition: opacity 0.18s ease, transform 0.3s var(--ease-quint), visibility 0s linear 0.3s;
 }
 
 .list[data-open] {
   opacity: 1;
   visibility: visible;
   transform: none;
-  transition: opacity 0.2s ease, transform 0.4s var(--ease-out), visibility 0s;
+  transition: opacity 0.2s ease, transform 0.4s var(--ease-quint), visibility 0s;
 }
 
 .list button {
@@ -79,7 +75,7 @@
 
 .list button:hover,
 .list [aria-selected="true"] button {
-  background: var(--wash);
+  background: var(--paper);
 }
 
 .list b {

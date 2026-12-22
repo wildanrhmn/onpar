@@ -5,14 +5,9 @@ import { TokenIcon } from "../ui/TokenChip";
 import { Wordmark } from "../ui/Wordmark";
 import p from "./panel.module.css";
 import s from "./Closing.module.css";
+import { groupDigits } from "../lib/format";
 
 const CURRENCIES = ["USDC", "EURC"] as const;
-
-// "1000.5" shows as "1,000.5"; what's kept is the plain number.
-const grouped = (v: string) => {
-  const [whole, frac] = v.split(".");
-  return whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",") + (frac !== undefined ? `.${frac}` : "");
-};
 
 const FOOTER = [
   {
@@ -81,7 +76,7 @@ export function Closing() {
                 inputMode="decimal"
                 autoComplete="off"
                 maxLength={15}
-                value={grouped(amount)}
+                value={groupDigits(amount)}
                 placeholder="0"
                 onChange={(e) => setAmount(e.target.value.replace(/,/g, "").replace(/[^\d.]/g, ""))}
               />

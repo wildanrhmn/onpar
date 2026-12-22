@@ -1,102 +1,109 @@
+/* Same geometry as the landing nav: loose capsules floating over the first panel. */
 .nav {
-  position: sticky;
+  position: fixed;
+  z-index: 30;
   top: 0;
-  z-index: 20;
-  padding: 14px clamp(16px, 4vw, 32px);
-  pointer-events: none;
-}
-
-.nav::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 -28px;
-  z-index: -1;
-  pointer-events: none;
-  background: linear-gradient(to bottom, var(--bg) 0%, rgb(255 255 255 / 0.86) 55%, rgb(255 255 255 / 0) 100%);
-}
-
-.inner {
-  max-width: 1200px;
-  margin: 0 auto;
+  left: 0;
+  right: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+  padding: calc(var(--gutter) + 14px) calc(var(--gutter) + clamp(16px, 3vw, 40px)) 0;
+  pointer-events: none;
+  transition: transform 0.55s var(--ease-quint), opacity 0.35s;
 }
 
-.inner > * {
+.nav > * {
   pointer-events: auto;
 }
 
+.nav[data-hidden] {
+  transform: translateY(-140%);
+  opacity: 0;
+}
+
+.nav[data-hidden] > * {
+  pointer-events: none;
+}
+
 .brand {
+  display: inline-flex;
+  align-items: center;
+  height: 48px;
+  padding: 0 16px 0 12px;
+  margin-left: -12px;
+  border-radius: 999px;
   text-decoration: none;
+  transition: background-color 0.4s var(--ease-quint), box-shadow 0.4s var(--ease-quint);
+}
+
+.nav[data-scrolled] .brand,
+.wallet {
+  background: rgb(255 255 255 / 0.86);
+  box-shadow: var(--float);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 
 .end {
   position: relative;
 }
 
-/* Scoped so it outranks the pill's own size. */
 .end .cta {
-  height: 40px;
-  padding: 0 18px;
-  font-size: 14px;
+  height: 48px;
+  padding: 0 22px;
+  font-size: 15px;
 }
 
 .wallet {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  height: 40px;
-  padding: 0 16px;
-  border: 1px solid var(--line);
+  gap: 10px;
+  height: 48px;
+  padding: 0 16px 0 20px;
+  border: 0;
   border-radius: 999px;
-  background: rgb(255 255 255 / 0.6);
-  backdrop-filter: saturate(1.6) blur(16px);
-  -webkit-backdrop-filter: saturate(1.6) blur(16px);
   font: 500 14px var(--mono);
   cursor: pointer;
-  transition: background-color 0.15s;
+  transition: background-color 0.2s;
 }
 
 .wallet:hover {
-  background: rgb(255 255 255 / 0.9);
+  background: #fff;
 }
 
-.dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--mint);
-  box-shadow: 0 0 0 3px var(--fair-soft);
+.wallet svg {
+  color: var(--ink-3);
+  transition: transform 0.3s var(--ease-quint);
+}
+
+.wallet[aria-expanded="true"] svg {
+  transform: rotate(180deg);
 }
 
 .panel {
   position: absolute;
   right: 0;
-  top: calc(100% + 10px);
-  width: 280px;
+  top: calc(100% + 8px);
+  width: 288px;
   display: grid;
   gap: 14px;
   padding: 18px;
-  border-radius: 24px;
-  background: rgb(255 255 255 / 0.88);
-  border: 1px solid var(--line);
-  box-shadow: 0 30px 60px -20px rgb(10 12 20 / 0.25);
-  backdrop-filter: saturate(1.4) blur(24px);
-  -webkit-backdrop-filter: saturate(1.4) blur(24px);
+  border-radius: 22px;
+  background: var(--surface);
+  box-shadow: var(--float);
   opacity: 0;
   visibility: hidden;
-  transform: translateY(-8px) scale(0.98);
-  transform-origin: top right;
-  transition: opacity 0.2s ease, transform 0.35s var(--ease-out), visibility 0s linear 0.35s;
+  transform: translateY(-6px);
+  transition: opacity 0.2s, transform 0.35s var(--ease-quint), visibility 0s linear 0.35s;
 }
 
 .panel[data-open] {
   opacity: 1;
   visibility: visible;
   transform: none;
-  transition: opacity 0.25s ease, transform 0.45s var(--ease-out), visibility 0s;
+  transition: opacity 0.25s, transform 0.45s var(--ease-quint), visibility 0s;
 }
 
 .panelHead {
@@ -114,9 +121,10 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 0;
+  padding: 9px 0;
   border-top: 1px solid var(--line);
   font-size: 14px;
+  font-weight: 500;
 }
 
 .balances li:first-child {
@@ -126,11 +134,12 @@
 .balances b {
   margin-left: auto;
   font: 400 14px var(--mono);
+  font-variant-numeric: tabular-nums;
 }
 
 .note {
   font-size: 13px;
-  color: var(--bad-ink);
+  color: var(--over);
 }
 
 .quiet {
@@ -145,4 +154,17 @@
 
 .quiet:hover {
   color: var(--ink);
+}
+
+@media (max-width: 760px) {
+  .end .cta,
+  .wallet,
+  .brand {
+    height: 42px;
+  }
+
+  .end .cta {
+    padding: 0 18px;
+    font-size: 14px;
+  }
 }

@@ -1,33 +1,49 @@
-@import "@fontsource-variable/geist/index.css";
+@import "@fontsource-variable/instrument-sans/standard.css";
 @import "@fontsource-variable/geist-mono/index.css";
 
+/*
+ * Onpar's one system: paper with rounded panels on it, one deep green for anything fair and one
+ * vermilion for anything refused. Text steps are mixed from the ink so they stay in tune.
+ */
 :root {
-  --bg: #ffffff;
-  --bg-subtle: #f6f7f9;
-  --line: rgb(10 12 20 / 0.08);
-  --line-strong: rgb(10 12 20 / 0.16);
-  --wash: rgb(10 12 20 / 0.035);
+  --paper: #f2f3ef;
+  --surface: #ffffff;
+  --well: #eceee9;
+  --ink: #0f1412;
+  --ink-1: color-mix(in oklab, var(--ink) 88%, transparent);
+  --ink-2: color-mix(in oklab, var(--ink) 64%, transparent);
+  --ink-3: color-mix(in oklab, var(--ink) 46%, transparent);
+  --line: color-mix(in oklab, var(--ink) 7%, transparent);
+  --line-strong: color-mix(in oklab, var(--ink) 12%, transparent);
+  --wash: color-mix(in oklab, var(--ink) 4%, transparent);
 
-  --ink: #0a0c14;
-  --ink-2: rgb(10 12 20 / 0.62); /* secondary text */
-  --ink-3: rgb(10 12 20 / 0.42); /* tertiary, the dim half of two-tone headlines */
+  --par: #0b7a55;
+  --par-hover: #09694a;
+  --par-soft: #dcf2e7;
+  --par-line: #2fcf96;
+  --over: #c8401a;
+  --over-soft: #fbe4da;
+  --night: #0d1311;
 
-  /* Fair: the primary action and every route the guard accepts. */
-  --mint: #3ddba4;
-  --mint-hover: #2fcb95;
-  --on-mint: #04140d;
-  --fair: #0a8a5c;
-  --fair-soft: rgb(61 219 164 / 0.16);
-  /* Refused: routes the guard blocks. */
-  --bad: #f97316;
-  --bad-ink: #c2410c;
-  --bad-soft: rgb(249 115 22 / 0.1);
-
-  --sans: "Geist Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --sans: "Instrument Sans Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --display: "Instrument Sans Variable", ui-sans-serif, system-ui, sans-serif;
   --mono: "Geist Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
 
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --shadow-card: 0 1px 2px rgb(10 12 20 / 0.04), 0 40px 80px -40px rgb(10 12 20 / 0.28);
+  --ease-quint: cubic-bezier(0.22, 1, 0.36, 1);
+  --ring: 0 0 0 1px var(--line);
+  /* Only for things that float over the page: the nav capsules, menus and dialogs. */
+  --float: 0 0 0 1px var(--line), 0 8px 24px rgb(15 20 18 / 0.06);
+  --lift: 0 0 0 1px var(--line), 0 24px 60px -24px rgb(15 20 18 / 0.22);
+
+  --panel-radius: 32px;
+  --gutter: 24px;
 
   color-scheme: light;
+}
+
+@media (max-width: 760px) {
+  :root {
+    --panel-radius: 24px;
+    --gutter: 12px;
+  }
 }

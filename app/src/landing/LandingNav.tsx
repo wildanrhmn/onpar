@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef } from "react";
 import { Link } from "react-router-dom";
 import { PillLink } from "../ui/Pill";
 import { Wordmark } from "../ui/Wordmark";
+import { useNavScroll } from "../hooks/useNavScroll";
 import s from "./LandingNav.module.css";
 
 const LINKS = [
@@ -11,26 +12,8 @@ const LINKS = [
 ];
 
 export function LandingNav() {
-  const [scrolled, setScrolled] = useState(false);
-  const [hidden, setHidden] = useState(false);
+  const { scrolled, hidden, show } = useNavScroll();
   const marker = useRef<HTMLSpanElement>(null);
-
-  // Out of the way while reading down; back as soon as the reader scrolls up.
-  useEffect(() => {
-    let last = scrollY;
-    const on = () => {
-      const y = scrollY;
-      setScrolled(y > 8);
-      if (y < 120) setHidden(false);
-      else if (y > last + 6) setHidden(true);
-      else if (y < last - 6) setHidden(false);
-      // Small moves don't count, so a trackpad's jitter can't make it flicker.
-      if (Math.abs(y - last) > 6) last = y;
-    };
-    on();
-    addEventListener("scroll", on, { passive: true });
-    return () => removeEventListener("scroll", on);
-  }, []);
 
   // One soft pill slides under whichever link the pointer is on.
   const point = (el: HTMLElement | null) => {
@@ -51,7 +34,7 @@ export function LandingNav() {
       data-scrolled={scrolled || undefined}
       data-hidden={hidden || undefined}
       // Keyboard users tabbing into the nav always see it.
-      onFocus={() => setHidden(false)}
+      onFocus={show}
     >
       <Link to="/" className={s.brand} aria-label="Onpar home">
         <Wordmark />

@@ -1,46 +1,95 @@
-.summary {
-  margin-bottom: 12px;
+/* --- Totals: what was received, and how many links are where --------------------- */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 32px 0 0;
+  border-top: 1px solid var(--line);
+}
+
+.stats > div {
+  display: grid;
+  gap: 6px;
+  padding: 20px 24px 22px 0;
+}
+
+.stats > div + div {
+  padding-left: 24px;
+  border-left: 1px solid var(--line);
+}
+
+.stats dt {
   font-size: 13px;
   color: var(--ink-3);
 }
 
-.list {
+.stats dd {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   margin: 0;
+  font: 600 30px/1.05 var(--display);
+  font-variation-settings: "wdth" 88;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- The ledger ------------------------------------------------------------------- */
+.list {
+  margin: 8px 0 0;
   padding: 0;
   list-style: none;
-  border-top: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
 }
 
 .row {
+  position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) 170px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) 190px;
   align-items: center;
-  gap: 8px 20px;
-  padding: 16px 8px;
-  border-bottom: 1px solid var(--line);
-  transition: background-color 0.3s;
+  gap: 8px 24px;
+  padding: 18px 22px;
 }
 
-.row[data-fresh] {
-  background: linear-gradient(to right, var(--fair-soft), transparent 70%);
+.row + .row {
+  border-top: 1px solid var(--line);
+}
+
+/* The link just made gets a green mark at its edge. */
+.row[data-fresh]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 18px;
+  bottom: 18px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--par);
 }
 
 .main {
-  display: grid;
-  gap: 2px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
   min-width: 0;
   text-decoration: none;
 }
 
+.what {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
 .amount {
-  font: 300 24px/1.2 var(--sans);
+  font: 600 22px/1.15 var(--display);
+  font-variation-settings: "wdth" 88;
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
 }
 
 .amount small {
-  font-size: 14px;
-  font-weight: 500;
+  font: 500 13px var(--sans);
   letter-spacing: -0.01em;
   color: var(--ink-2);
 }
@@ -55,40 +104,31 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font: 400 13px var(--mono);
+  font: 400 12.5px var(--mono);
   color: var(--ink-3);
 }
 
 .state {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+  display: grid;
+  gap: 2px;
   min-width: 0;
 }
 
-.badge {
-  flex-shrink: 0;
-  padding: 3px 10px;
-  border-radius: 999px;
-  font-size: 12px;
+.status {
+  font-size: 14px;
   font-weight: 600;
-  background: var(--wash);
-  color: var(--ink-2);
 }
 
-.badge[data-status="Open"] {
-  background: var(--fair-soft);
-  color: var(--fair);
+.status[data-status="Open"] {
+  color: var(--par);
 }
 
-.badge[data-status="Paid"] {
-  background: var(--ink);
-  color: #fff;
+.status[data-status="Expired"] {
+  color: var(--over);
 }
 
-.badge[data-status="Expired"] {
-  background: var(--bad-soft);
-  color: var(--bad-ink);
+.status[data-status="Cancelled"] {
+  color: var(--ink-3);
 }
 
 .detail {
@@ -104,35 +144,36 @@
   align-items: center;
   justify-content: flex-end;
   gap: 4px;
-  min-height: 32px;
+  min-height: 34px;
 }
 
 .actions button {
-  height: 32px;
-  padding: 0 12px;
+  height: 34px;
+  padding: 0 14px;
   border: 0;
   border-radius: 999px;
   background: none;
   font-size: 13px;
   font-weight: 500;
   color: var(--ink-2);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
   cursor: pointer;
-  transition: background-color 0.15s, color 0.15s;
+  transition: background-color 0.2s, color 0.2s;
 }
 
 .actions button:hover:not(:disabled) {
-  background: var(--wash);
+  background: var(--paper);
   color: var(--ink);
 }
 
 .actions .danger {
-  color: var(--bad-ink);
-  box-shadow: inset 0 0 0 1px rgb(194 65 12 / 0.3);
+  color: var(--over);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--over) 35%, transparent);
 }
 
 .actions .danger:hover:not(:disabled) {
-  background: var(--bad-soft);
-  color: var(--bad-ink);
+  background: var(--over-soft);
+  color: var(--over);
 }
 
 .actions button:disabled {
@@ -149,7 +190,7 @@
 }
 
 .ask {
-  margin-right: 4px;
+  margin-right: 6px;
   font-size: 13px;
   color: var(--ink-2);
 }
@@ -157,14 +198,27 @@
 .error {
   grid-column: 1 / -1;
   font-size: 13px;
-  color: var(--bad-ink);
+  color: var(--over);
 }
 
-@media (max-width: 760px) {
+@media (max-width: 860px) {
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stats > div:nth-child(3) {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .stats > div:nth-child(n + 3) {
+    border-top: 1px solid var(--line);
+  }
+
   .row {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas: "main actions" "state state";
-    padding: 14px 4px;
+    padding: 16px;
   }
 
   .main {
@@ -173,6 +227,7 @@
 
   .state {
     grid-area: state;
+    padding-left: 42px;
   }
 
   .actions {
@@ -183,8 +238,22 @@
     grid-area: state;
     justify-content: flex-start;
   }
+}
 
-  .amount {
-    font-size: 21px;
+@media (max-width: 520px) {
+  .stats dd {
+    font-size: 24px;
+  }
+
+  .stats > div {
+    padding-right: 12px;
+  }
+
+  .stats > div + div {
+    padding-left: 12px;
+  }
+
+  .stats > div:nth-child(3) {
+    padding-left: 0;
   }
 }

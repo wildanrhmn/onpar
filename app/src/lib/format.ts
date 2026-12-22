@@ -35,4 +35,10 @@ export function day(unixSeconds: bigint | number): string {
   return new Date(Number(unixSeconds) * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 }
 
+/** Thousands commas for an amount being typed: "1234.5" → "1,234.5". */
+export function groupDigits(v: string): string {
+  const [whole, frac] = v.split(".");
+  return whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",") + (frac !== undefined ? `.${frac}` : "");
+}
+
 export const shortAddress = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;

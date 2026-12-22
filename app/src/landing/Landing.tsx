@@ -1,4 +1,3 @@
-import "./tokens.css";
 import { Answers } from "./Answers";
 import { Closing } from "./Closing";
 import { Developers } from "./Developers";
@@ -13,7 +12,7 @@ import { Merchants } from "./Merchants";
 export function Landing() {
   useTitle();
   return (
-    <div data-surface="landing">
+    <div data-surface>
       <LandingNav />
       <main>
         <Hero />

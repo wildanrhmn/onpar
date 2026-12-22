@@ -51,8 +51,8 @@ button.row:disabled {
 .name em {
   padding: 1px 8px;
   border-radius: 999px;
-  background: var(--fair-soft);
-  color: var(--fair);
+  background: var(--par-soft);
+  color: var(--par);
   font-style: normal;
   font-size: 12px;
   font-weight: 600;
@@ -71,7 +71,7 @@ button.row:disabled {
 }
 
 .row[data-state="fair"] .side {
-  color: var(--fair);
+  color: var(--par);
 }
 
 .row[data-state="refused"] .name,
@@ -94,7 +94,7 @@ button.row:disabled {
   right: -2px;
   top: 52%;
   height: 1.5px;
-  background: var(--bad);
+  background: var(--over);
   transform-origin: left;
 }
 
@@ -108,7 +108,7 @@ button.row:disabled {
 
 .refused b {
   font: 500 12.5px var(--mono);
-  color: var(--bad-ink);
+  color: var(--over);
 }
 
 .refused small {

@@ -1,7 +1,6 @@
 import { useLayoutEffect } from "react";
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
 import { ErrorBoundary } from "./components/ErrorBoundary";
-import { Fluid } from "./components/Fluid";
 import { Landing } from "./landing/Landing";
 import { Checkout } from "./pages/checkout/Checkout";
 import { Merchant } from "./pages/Merchant";
@@ -15,13 +14,11 @@ function ScrollToTop() {
   return null;
 }
 
-/** The app pages share the fluid background; the landing page has its own look. */
 function AppShell() {
   return (
-    <>
-      <Fluid />
+    <div data-surface>
       <Outlet />
-    </>
+    </div>
   );
 }
 

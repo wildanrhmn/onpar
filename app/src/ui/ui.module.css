@@ -32,13 +32,13 @@
   transform: scale(0.985);
 }
 
-.mint {
-  background: var(--mint);
-  color: var(--on-mint);
+.primary {
+  background: var(--par);
+  color: #fff;
 }
 
-.mint:hover:not(:disabled) {
-  background: var(--mint-hover);
+.primary:hover:not(:disabled) {
+  background: var(--par-hover);
 }
 
 .ink {
@@ -75,7 +75,7 @@
 }
 
 .pill[aria-busy="true"] {
-  background: var(--fair-soft);
+  background: var(--par-soft);
   color: var(--ink-2);
   cursor: progress;
 }
@@ -90,7 +90,7 @@
   height: 5px;
   border-radius: 50%;
   background: currentColor;
-  animation: dot 1s var(--ease-out) infinite;
+  animation: dot 1s var(--ease-quint) infinite;
 }
 
 .dots i:nth-child(2) {

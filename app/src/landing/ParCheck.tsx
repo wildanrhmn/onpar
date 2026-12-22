@@ -10,6 +10,7 @@ import { MAINNET, type MainnetSymbol } from "../config/mainnet";
 import { ParScale } from "./ParScale";
 import { asked, overBy, signed } from "./scale";
 import s from "./ParCheck.module.css";
+import { groupDigits } from "../lib/format";
 
 // Mainnet tokens in the shape TokenSelect takes; the landing only reads prices, so no classic asset is needed.
 const MAINNET_TOKENS: Token[] = Object.entries(MAINNET.tokens).map(([symbol, t]) => ({ symbol, ...t, classic: null }));
@@ -19,11 +20,6 @@ const symbolOf = (contract: string) => MAINNET_TOKENS.find((t) => t.contract ===
 
 const TWO_DP = { minimumFractionDigits: 2, maximumFractionDigits: 2 } as const;
 const utc = (d: Date) => d.toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
-// "1000.5" shows as "1,000.5"; what's kept is the plain number.
-const grouped = (v: string) => {
-  const [whole, frac] = v.split(".");
-  return whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",") + (frac !== undefined ? `.${frac}` : "");
-};
 
 /** The hero's working check: real mainnet quotes, each placed against the market price. */
 export function ParCheck() {
@@ -64,7 +60,7 @@ export function ParCheck() {
               inputMode="decimal"
               autoComplete="off"
               maxLength={15}
-              value={grouped(amount)}
+              value={groupDigits(amount)}
               placeholder="0"
               onChange={(e) => setAmount(e.target.value.replace(/,/g, "").replace(/[^\d.]/g, ""))}
             />

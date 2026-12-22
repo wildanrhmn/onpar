@@ -1,22 +1,24 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { tokenByContract } from "../config/testnet";
+import { tokenByContract, type Token } from "../config/testnet";
 import { day, invoiceNumber, money } from "../lib/format";
 import { friendly } from "../lib/messages";
 import { gsap, reduceMotion } from "../effects/motion";
 import type { Invoice, Payment } from "../lib/onpar";
+import { TokenIcon } from "../ui/TokenChip";
 import s from "./InvoiceList.module.css";
 
 export type Row = { id: bigint; invoice: Invoice; payment?: Payment };
 
-type Props = { rows: Row[]; now: number; highlight?: bigint; onCancel: (id: bigint) => Promise<void> };
+/** `settle` lists the currencies a link can be billed in; each gets its received total. */
+type Props = { rows: Row[]; now: number; settle: Token[]; highlight?: bigint; onCancel: (id: bigint) => Promise<void> };
 
 function statusOf(inv: Invoice, now: number) {
   if (inv.status.tag === "Open" && inv.expires_at > 0n && Number(inv.expires_at) < now) return "Expired";
   return inv.status.tag;
 }
 
-export function InvoiceList({ rows, now, highlight, onCancel }: Props) {
+export function InvoiceList({ rows, now, settle, highlight, onCancel }: Props) {
   const list = useRef<HTMLUListElement>(null);
   const seen = useRef(new Set<string>());
 
@@ -41,11 +43,33 @@ export function InvoiceList({ rows, now, highlight, onCancel }: Props) {
     return acc;
   }, {});
 
+  // What the merchant actually received: the invoice amount of every paid link, per currency.
+  const received = settle.map((t) => ({
+    token: t,
+    total: rows.filter((r) => r.invoice.token === t.contract && r.invoice.status.tag === "Paid").reduce((sum, r) => sum + r.invoice.amount, 0n),
+  }));
+
   return (
     <>
-      <p className={s.summary}>
-        {["Open", "Paid", "Expired", "Cancelled"].filter((k) => counts[k]).map((k) => `${counts[k]} ${k.toLowerCase()}`).join(" · ")}
-      </p>
+      <dl className={s.stats}>
+        {received.map(({ token, total }) => (
+          <div key={token.contract}>
+            <dt>Received in {token.symbol}</dt>
+            <dd>
+              {money(total, token.decimals)}
+              <TokenIcon symbol={token.symbol} size={20} />
+            </dd>
+          </div>
+        ))}
+        <div>
+          <dt>Paid</dt>
+          <dd>{counts.Paid ?? 0}</dd>
+        </div>
+        <div>
+          <dt>Open</dt>
+          <dd>{counts.Open ?? 0}</dd>
+        </div>
+      </dl>
       <ul className={s.list} ref={list}>
         {rows.map((r) => (
           <InvoiceRow key={String(r.id)} row={r} status={statusOf(r.invoice, now)} fresh={r.id === highlight} onCancel={onCancel} />
@@ -97,16 +121,19 @@ function InvoiceRow({ row, status, fresh, onCancel }: { row: Row; status: string
   return (
     <li className={s.row} data-id={String(id)} data-fresh={fresh || undefined} data-confirm={(status === "Open" && confirm) || undefined}>
       <Link to={`/pay/${id}`} className={s.main}>
-        <span className={s.amount}>
-          {t ? money(invoice.amount, t.decimals) : String(invoice.amount)} <small>{t?.symbol}</small>
-        </span>
-        <span className={s.meta}>
-          {invoiceNumber(id)}
-          {invoice.reference && ` · ${invoice.reference}`}
+        {t && <TokenIcon symbol={t.symbol} size={28} />}
+        <span className={s.what}>
+          <span className={s.amount}>
+            {t ? money(invoice.amount, t.decimals) : String(invoice.amount)} <small>{t?.symbol}</small>
+          </span>
+          <span className={s.meta}>
+            {invoiceNumber(id)}
+            {invoice.reference && ` · ${invoice.reference}`}
+          </span>
         </span>
       </Link>
       <span className={s.state}>
-        <span className={s.badge} data-status={status}>{status}</span>
+        <span className={s.status} data-status={status}>{status}</span>
         <span className={s.detail}>{detail}</span>
       </span>
       <span className={s.actions}>

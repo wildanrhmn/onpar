@@ -9,6 +9,7 @@ import { TokenIcon } from "../ui/TokenChip";
 import { Wordmark } from "../ui/Wordmark";
 import { ConnectDialog } from "./ConnectDialog";
 import { useDismiss } from "../hooks/useDismiss";
+import { useNavScroll } from "../hooks/useNavScroll";
 import s from "./Nav.module.css";
 
 /** The app's nav: the wordmark, and the wallet with its balances. */
@@ -20,6 +21,7 @@ export function Nav() {
   const [note, setNote] = useState<string | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const closeMenu = useCallback(() => setOpen(false), []);
+  const { scrolled, hidden, show } = useNavScroll();
 
   useDismiss(box, open, closeMenu);
 
@@ -37,17 +39,18 @@ export function Nav() {
   }
 
   return (
-    <header className={s.nav}>
-      <div className={s.inner}>
-        <Link to="/" className={s.brand} aria-label="Onpar home">
-          <Wordmark />
-        </Link>
-        <div className={s.end} ref={box}>
+    <header className={s.nav} data-scrolled={scrolled || undefined} data-hidden={(hidden && !open) || undefined} onFocus={show}>
+      <Link to="/" className={s.brand} aria-label="Onpar home">
+        <Wordmark />
+      </Link>
+      <div className={s.end} ref={box}>
           {wallet ? (
             <>
               <button className={s.wallet} aria-expanded={open} aria-haspopup="true" onClick={() => setOpen((o) => !o)}>
-                <span className={s.dot} aria-hidden="true" />
                 {shortAddress(wallet.address)}
+                <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
+                  <path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                </svg>
               </button>
               <div className={s.panel} data-open={open || undefined}>
                 <p className={s.panelHead}>{wallet.kind === "burner" ? "Demo wallet" : "Connected wallet"}</p>
@@ -72,11 +75,10 @@ export function Nav() {
               </div>
             </>
           ) : (
-            <Pill tone="ink" className={s.cta} onClick={() => setConnecting(true)}>
+            <Pill className={s.cta} onClick={() => setConnecting(true)}>
               Connect wallet
             </Pill>
           )}
-        </div>
       </div>
       <ConnectDialog open={connecting} onClose={() => setConnecting(false)} />
     </header>

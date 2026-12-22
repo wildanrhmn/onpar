@@ -4,7 +4,6 @@ import { GUARD, tokenByContract } from "../../config/testnet";
 import { ConnectDialog } from "../../components/ConnectDialog";
 import { Head, Intro } from "../../components/Intro";
 import { Nav } from "../../components/Nav";
-import { burstFrom } from "../../effects/fluid";
 import { gsap, reduceMotion } from "../../effects/motion";
 import { useInvoice } from "../../hooks/useInvoice";
 import { useQuotes } from "../../hooks/useQuotes";
@@ -67,7 +66,6 @@ function CheckoutPage({ rawId }: { rawId: string | undefined }) {
       // Only a swap pulls the signed maximum and returns the rest; a direct transfer sends the exact amount.
       const returned = route.venue ? maxIn - spent : 0n;
       setSettled({ refund: { units: returned, token: tokenByContract(tokenIn)! }, hash: hash ?? null });
-      burstFrom(card.current);
       if (card.current && !reduceMotion()) {
         await gsap.to(card.current, { opacity: 0, y: -24, scale: 0.97, filter: "blur(8px)", duration: 0.5, ease: "power2.in" });
       }

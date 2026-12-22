@@ -3,12 +3,12 @@ import { Link, type LinkProps } from "react-router-dom";
 import s from "./ui.module.css";
 
 type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
-  tone?: "mint" | "ghost" | "ink";
+  tone?: "primary" | "ghost" | "ink";
   block?: boolean;
   busy?: boolean;
 };
 
-export function Pill({ tone = "mint", block, busy, disabled, className, children, ...rest }: Props) {
+export function Pill({ tone = "primary", block, busy, disabled, className, children, ...rest }: Props) {
   return (
     <button
       className={`${s.pill} ${s[tone]} ${block ? s.block : ""} ${className ?? ""}`}
@@ -23,6 +23,6 @@ export function Pill({ tone = "mint", block, busy, disabled, className, children
 }
 
 /** A link that looks like a pill, for actions that go somewhere rather than do something. */
-export function PillLink({ tone = "mint", className, ...rest }: LinkProps & { tone?: "mint" | "ghost" | "ink" }) {
+export function PillLink({ tone = "primary", className, ...rest }: LinkProps & { tone?: "primary" | "ghost" | "ink" }) {
   return <Link className={`${s.pill} ${s[tone]} ${className ?? ""}`} {...rest} />;
 }
