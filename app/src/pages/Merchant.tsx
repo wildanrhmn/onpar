@@ -1,20 +1,22 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import QRCode from "qrcode";
-import { explorerTx, REFERENCE_MAX_LENGTH, TOKENS, tokenByContract } from "../config/testnet";
+import { explorerTx, REFERENCE_MAX_LENGTH, TOKENS, tokenByContract, type Token } from "../config/testnet";
 import { ConnectDialog } from "../components/ConnectDialog";
 import { InvoiceList, type Row } from "../components/InvoiceList";
 import { Nav } from "../components/Nav";
 import { TokenSelect } from "../components/TokenSelect";
 import { toUnits } from "../lib/amount";
 import { addTrustlines, getBalances } from "../lib/chain";
-import { day, groupDigits, invoiceNumber, money } from "../lib/format";
+import { day, groupDigits, invoiceNumber, money, shortAddress } from "../lib/format";
+import { MAX_DEVIATION_PCT } from "../lib/market";
 import { friendly } from "../lib/messages";
 import { gsap, reduceMotion, SplitText } from "../effects/motion";
 import { cancelInvoice, createInvoice, invoicesOf } from "../lib/onpar";
+import { useFairRates, type FairRates } from "../hooks/useFairRates";
 import { useTitle } from "../hooks/useTitle";
 import { useWallet } from "../hooks/useWallet";
-import { Pill, PillLink } from "../ui/Pill";
+import { Pill } from "../ui/Pill";
 import { TokenIcon } from "../ui/TokenChip";
 import s from "./Merchant.module.css";
 
@@ -27,7 +29,8 @@ const EXPIRY = [
   { label: "Never", seconds: 0 },
 ];
 
-type Created = { id: bigint; token: string; amount: bigint; url: string; expiresAt: bigint; hash: string | null };
+type Draft = { token: string; amount: bigint; reference: string; expiresAt: bigint };
+type Created = Draft & { id: bigint; url: string; hash: string | null };
 
 export function Merchant() {
   useTitle("Payment links");
@@ -57,7 +60,7 @@ export function Merchant() {
     };
   }, [wallet]);
 
-  // The landing hero's entrance, quicker: words tip up, the card follows.
+  // The landing hero's entrance, quicker: words tip up, the builder follows.
   useLayoutEffect(() => {
     const el = hero.current;
     if (!el || reduceMotion()) return;
@@ -67,7 +70,8 @@ export function Merchant() {
         .timeline({ defaults: { ease: "expo.out" } })
         .from(split.words, { yPercent: 50, rotateX: -45, opacity: 0, transformOrigin: "50% 100%", duration: 0.8, stagger: 0.04 }, 0.05)
         .from("[data-rise]", { y: 14, opacity: 0, duration: 0.6, ease: "power3.out" }, 0.3)
-        .from("[data-card]", { y: 80, opacity: 0, duration: 1.1 }, 0.2);
+        .from("[data-builder]", { y: 60, opacity: 0, duration: 1.1 }, 0.2)
+        .from("[data-ticket]", { y: 30, opacity: 0, duration: 1 }, 0.45);
     }, el);
     return () => ctx.revert();
   }, []);
@@ -80,21 +84,29 @@ export function Merchant() {
     await load(wallet.address);
   }
 
+  const notice = !wallet
+    ? "Connect a wallet to see the links you've made."
+    : listError
+      ? listError
+      : mine?.rows.length === 0
+        ? "No links yet. Your first one takes a few seconds."
+        : null;
+
   return (
     <>
       <Nav />
       <main>
         <section ref={hero} className={s.hero} aria-labelledby="links-title">
-          <div className={s.grid}>
-            <div>
+          <div className={s.inner}>
+            <header className={s.head}>
               <h1 id="links-title" className={s.title}>
                 <span data-line>Bill in your currency.</span> <span data-line className={s.dim}>Get exactly that.</span>
               </h1>
               <p className={s.lead} data-rise>
                 Customers pay in {PAY_WITH}. You receive the amount on the link, to the cent.
               </p>
-            </div>
-            <CreateCard
+            </header>
+            <Builder
               created={created}
               onCreated={(c, row) => {
                 setCreated(c);
@@ -102,7 +114,7 @@ export function Merchant() {
                 if (wallet) load(wallet.address, row).catch(console.error);
                 refresh().catch(console.error);
               }}
-              onReset={() => setCreated(null)}
+              onEdit={() => setCreated(null)}
               onConnect={() => setConnecting(true)}
             />
           </div>
@@ -113,14 +125,10 @@ export function Merchant() {
             <h2 id="invoices-title" className={s.h2}>
               Your links. <span className={s.dim}>Newest first.</span>
             </h2>
-            {!wallet ? (
-              <p className={s.empty}>Connect a wallet to see the links you've made.</p>
-            ) : listError ? (
-              <p className={s.empty} role="alert">{listError}</p>
+            {notice ? (
+              <p className={s.empty} role={listError ? "alert" : undefined}>{notice}</p>
             ) : !mine ? (
               <div className={s.skeleton} aria-hidden="true"><i /><i /><i /></div>
-            ) : mine.rows.length === 0 ? (
-              <p className={s.empty}>No links yet. Your first one takes a few seconds.</p>
             ) : (
               <InvoiceList rows={mine.rows} now={mine.now} settle={SETTLE} highlight={created?.id} onCancel={cancel} />
             )}
@@ -132,15 +140,17 @@ export function Merchant() {
   );
 }
 
-type CardProps = {
+type BuilderProps = {
   created: Created | null;
   onCreated: (c: Created, row: Row) => void;
-  onReset: () => void;
+  onEdit: () => void;
   onConnect: () => void;
 };
 
-function CreateCard({ created, onCreated, onReset, onConnect }: CardProps) {
+/** The form on the left; on the right, the link as the customer will see it, filled in as you type. */
+function Builder({ created, onCreated, onEdit, onConnect }: BuilderProps) {
   const { wallet } = useWallet();
+  const rates = useFairRates();
   // The landing page can hand over a starting amount and currency: /links?amount=1000&token=EURC
   const [params] = useSearchParams();
   const [token, setToken] = useState(
@@ -151,35 +161,25 @@ function CreateCard({ created, onCreated, onReset, onConnect }: CardProps) {
   const [expiry, setExpiry] = useState(EXPIRY[2].seconds);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const card = useRef<HTMLDivElement>(null);
-  const lastHeight = useRef(0);
-
-  // Morph the card's height between the form and the share view.
-  useLayoutEffect(() => {
-    const el = card.current;
-    if (!el) return;
-    const from = lastHeight.current;
-    lastHeight.current = el.offsetHeight;
-    if (!from || reduceMotion()) return;
-    const t = gsap.timeline();
-    t.fromTo(el, { height: from }, { height: el.offsetHeight, duration: 0.6, ease: "power3.inOut", clearProps: "height" })
-      .from(el.firstElementChild!.children, { opacity: 0, y: 10, duration: 0.6, stagger: 0.05, ease: "expo.out" }, 0.25);
-    return () => {
-      t.progress(1).kill();
-    };
-  }, [created]);
+  // Only for the preview's due date, which shows the day; the real expiry is set on submit.
+  const [openedAt] = useState(() => Math.floor(Date.now() / 1000));
 
   const tok = tokenByContract(token)!;
+  const units = parse(amount, tok.decimals);
+
+  // Any edit after a link is made starts the next one, so the preview goes back to a draft.
+  function edit<T>(set: (v: T) => void) {
+    return (v: T) => {
+      set(v);
+      setError(null);
+      if (created) onEdit();
+    };
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!wallet) return onConnect();
-    let units: bigint;
-    try {
-      units = toUnits(amount || "0", tok.decimals);
-    } catch {
-      return setError(`Enter an amount like 25 or 12.50, with at most ${tok.decimals} decimals.`);
-    }
+    if (units === null) return setError(`Enter an amount like 25 or 12.50, with at most ${tok.decimals} decimals.`);
     if (units <= 0n) return setError("Enter an amount above zero.");
     setError(null);
     try {
@@ -190,11 +190,12 @@ function CreateCard({ created, onCreated, onReset, onConnect }: CardProps) {
         await addTrustlines(wallet, [tok]);
       }
       setBusy("Creating link");
+      const ref = reference.trim();
       const expiresAt = expiry ? BigInt(Math.floor(Date.now() / 1000) + expiry) : 0n;
-      const { id, hash } = await createInvoice(wallet, { token, amount: units, reference: reference.trim(), expiresAt });
+      const { id, hash } = await createInvoice(wallet, { token, amount: units, reference: ref, expiresAt });
       onCreated(
-        { id, token, amount: units, url: `${location.origin}/pay/${id}`, expiresAt, hash: hash ?? null },
-        { id, invoice: { merchant: wallet.address, token, amount: units, reference: reference.trim(), expires_at: expiresAt, status: { tag: "Open", values: undefined } } },
+        { id, token, amount: units, reference: ref, expiresAt, url: `${location.origin}/pay/${id}`, hash: hash ?? null },
+        { id, invoice: { merchant: wallet.address, token, amount: units, reference: ref, expires_at: expiresAt, status: { tag: "Open", values: undefined } } },
       );
       setAmount("");
       setReference("");
@@ -206,84 +207,116 @@ function CreateCard({ created, onCreated, onReset, onConnect }: CardProps) {
     }
   }
 
+  const draft: Draft = {
+    token,
+    amount: units ?? 0n,
+    reference: reference.trim(),
+    expiresAt: expiry ? BigInt(openedAt + expiry) : 0n,
+  };
+
   return (
-    <div ref={card} className={s.card} data-card>
-      {created ? (
-        <Share created={created} onReset={onReset} />
-      ) : (
-        <form onSubmit={submit} noValidate>
-          <div className={s.leg}>
-            <label className={s.label} htmlFor="amount">You receive</label>
-            <div className={s.legRow}>
-              <span className={s.field}>
-                <input
-                  id="amount"
-                  className={s.amount}
-                  value={groupDigits(amount)}
-                  onChange={(e) => {
-                    setAmount(e.target.value.replace(/,/g, "").replace(/[^\d.]/g, ""));
-                    setError(null);
-                  }}
-                  inputMode="decimal"
-                  autoComplete="off"
-                  placeholder="0.00"
-                />
-              </span>
-              <TokenSelect value={token} onChange={setToken} tokens={SETTLE} balances={null} label="Bill in" disabled={!!busy} />
-            </div>
+    <div className={s.builder} data-builder>
+      <form className={s.form} onSubmit={submit} noValidate>
+        <div className={s.leg}>
+          <label className={s.label} htmlFor="amount">You receive</label>
+          <div className={s.legRow}>
+            <span className={s.field}>
+              <input
+                id="amount"
+                className={s.amount}
+                value={groupDigits(amount)}
+                onChange={(e) => edit(setAmount)(e.target.value.replace(/,/g, "").replace(/[^\d.]/g, ""))}
+                inputMode="decimal"
+                autoComplete="off"
+                placeholder="0.00"
+              />
+            </span>
+            <TokenSelect value={token} onChange={edit(setToken)} tokens={SETTLE} balances={null} label="Bill in" disabled={!!busy} />
           </div>
+        </div>
 
-          <label className={s.row}>
-            <span className={s.label}>Reference</span>
-            <input
-              className={s.text}
-              value={reference}
-              onChange={(e) => setReference(e.target.value)}
-              maxLength={REFERENCE_MAX_LENGTH}
-              placeholder="Optional, like an order number"
-              autoComplete="off"
-            />
-          </label>
+        <label className={s.row}>
+          <span className={s.label}>Reference</span>
+          <input
+            className={s.text}
+            value={reference}
+            onChange={(e) => edit(setReference)(e.target.value)}
+            maxLength={REFERENCE_MAX_LENGTH}
+            placeholder="Optional, like an order number"
+            autoComplete="off"
+          />
+        </label>
 
-          <fieldset className={s.row}>
-            <legend className={s.label}>Expires after</legend>
-            <div className={s.segments}>
-              {EXPIRY.map((o) => (
-                <label key={o.label} className={s.segment}>
-                  <input type="radio" name="expiry" checked={expiry === o.seconds} onChange={() => setExpiry(o.seconds)} />
-                  <span>{o.label}</span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
-
-          <div className={s.foot}>
-            <Pill type="submit" block busy={!!busy}>
-              {busy ?? (wallet ? "Create payment link" : "Connect wallet to create")}
-            </Pill>
-            {error ? (
-              <p className={s.error} role="alert">{error}</p>
-            ) : (
-              <p className={s.note}>Customers can pay in {PAY_WITH}.</p>
-            )}
+        <fieldset className={s.row}>
+          <legend className={s.label}>Expires after</legend>
+          <div className={s.segments}>
+            {EXPIRY.map((o) => (
+              <label key={o.label} className={s.segment}>
+                <input type="radio" name="expiry" checked={expiry === o.seconds} onChange={() => edit(setExpiry)(o.seconds)} />
+                <span>{o.label}</span>
+              </label>
+            ))}
           </div>
-        </form>
-      )}
+        </fieldset>
+
+        <dl className={s.sum}>
+          <div>
+            <dt>You receive</dt>
+            <dd>
+              <b>{money(units ?? 0n, tok.decimals)}</b> {tok.symbol}
+            </dd>
+          </div>
+          <div>
+            <dt>Onpar keeps</dt>
+            <dd>0.00 {tok.symbol}</dd>
+          </div>
+          <div>
+            <dt>Paid into</dt>
+            <dd className={s.mono}>{wallet ? shortAddress(wallet.address) : "Your wallet"}</dd>
+          </div>
+        </dl>
+
+        <div className={s.foot}>
+          <Pill type="submit" block busy={!!busy}>
+            {busy ?? (wallet ? "Create payment link" : "Connect wallet to create")}
+          </Pill>
+          {error ? (
+            <p className={s.error} role="alert">{error}</p>
+          ) : (
+            created && <p className={s.done}>Invoice {invoiceNumber(created.id)} is live. Type a new amount for the next one.</p>
+          )}
+        </div>
+      </form>
+
+      <Preview draft={created ?? draft} created={created} rates={rates} />
     </div>
   );
 }
 
-function Share({ created, onReset }: { created: Created; onReset: () => void }) {
+/** The typed amount in base units, or null while it isn't a valid amount. */
+function parse(amount: string, decimals: number): bigint | null {
+  try {
+    return toUnits(amount || "0", decimals);
+  } catch {
+    return null;
+  }
+}
+
+const TIME = { hour: "2-digit", minute: "2-digit" } as const;
+
+function Preview({ draft, created, rates }: { draft: Draft; created: Created | null; rates: FairRates | null }) {
+  const root = useRef<HTMLDivElement>(null);
   const [qr, setQr] = useState("");
   const [copied, setCopied] = useState<"yes" | "failed" | null>(null);
-  const tok = tokenByContract(created.token)!;
+  const tok = tokenByContract(draft.token)!;
+  const url = created?.url ?? `${location.origin}/pay/new`;
 
   useEffect(() => {
-    QRCode.toString(created.url, { type: "svg", margin: 0, errorCorrectionLevel: "M", color: { dark: "#0f1412", light: "#0000" } }).then(
+    QRCode.toString(url, { type: "svg", margin: 0, errorCorrectionLevel: "M", color: { dark: "#0f1412", light: "#0000" } }).then(
       setQr,
-      console.error, // the link below still works without its QR code
+      console.error, // the link text still works without its QR code
     );
-  }, [created.url]);
+  }, [url]);
 
   useEffect(() => {
     if (!copied) return;
@@ -291,52 +324,119 @@ function Share({ created, onReset }: { created: Created; onReset: () => void }) 
     return () => clearTimeout(t);
   }, [copied]);
 
+  // A new link: the code wipes in, the link and its actions follow.
+  useLayoutEffect(() => {
+    const el = root.current;
+    if (!el || !created || reduceMotion()) return;
+    const ctx = gsap.context(() => {
+      gsap
+        .timeline({ defaults: { ease: "expo.out" } })
+        .fromTo("[data-qr]", { clipPath: "inset(0 0 100% 0)" }, { clipPath: "inset(0 0 0% 0)", duration: 0.8, ease: "power2.inOut" })
+        .from("[data-reveal]", { y: 10, opacity: 0, duration: 0.6, stagger: 0.06 }, 0.15);
+    }, el);
+    return () => ctx.revert();
+  }, [created]);
+
   return (
-    <div className={s.share}>
-      <div className={s.shareTop}>
-        <span>Invoice {invoiceNumber(created.id)}</span>
-        <span className={s.open}>Open</span>
-      </div>
-      <span className={s.label}>Amount due</span>
-      <div className={s.due}>
-        <span>{money(created.amount, tok.decimals)}</span>
-        <span className={s.cur}>
-          <TokenIcon symbol={tok.symbol} size={24} />
-          {tok.symbol}
+    <div ref={root} className={s.pane}>
+      <div className={s.paneHead}>
+        <span>What your customer sees</span>
+        <span>
+          {rates
+            ? rates.snapshot
+              ? `Prices from ${day(rates.at.getTime() / 1000)}`
+              : `Market prices, ${rates.at.toLocaleTimeString("en-GB", TIME)}`
+            : "Getting prices…"}
         </span>
       </div>
 
-      <div className={s.link}>
-        <div className={s.qr} role="img" aria-label="QR code for the payment link" dangerouslySetInnerHTML={{ __html: qr }} />
-        <div className={s.linkText}>
-          <span className={s.label}>Payment link</span>
-          <code>{created.url.replace(/^https?:\/\//, "")}</code>
-          <span className={s.note}>
-            {created.expiresAt ? `Works until ${day(created.expiresAt)}` : "Never expires"}
-            {created.hash && (
-              <>
-                {" · "}
-                <a href={explorerTx(created.hash)} target="_blank" rel="noreferrer">
-                  Transaction <span aria-hidden="true">↗</span>
-                </a>
-              </>
-            )}
-          </span>
-          <button
-            type="button"
-            className={s.copy}
-            onClick={() => navigator.clipboard.writeText(created.url).then(() => setCopied("yes"), () => setCopied("failed"))}
-            aria-live="polite"
-          >
-            {copied === "yes" ? "Copied" : copied === "failed" ? "Select the link to copy" : "Copy link"}
-          </button>
+      <article className={s.ticket} data-ticket>
+        <div className={s.top}>
+          <span>{created ? `Invoice ${invoiceNumber(created.id)}` : "New invoice"}</span>
+          <span className={s.state} data-live={created ? "" : undefined}>{created ? "Open" : "Draft"}</span>
         </div>
-      </div>
+        <span className={s.caption}>Amount due</span>
+        <div className={s.due} data-empty={draft.amount === 0n || undefined}>
+          <span>{money(draft.amount, tok.decimals)}</span>
+          <span className={s.cur}>
+            <TokenIcon symbol={tok.symbol} size={22} />
+            {tok.symbol}
+          </span>
+        </div>
+        <p className={s.meta}>
+          {[draft.reference, draft.expiresAt ? `Due ${day(draft.expiresAt)}` : "No due date"].filter(Boolean).join(" · ")}
+        </p>
 
-      <div className={s.actions}>
-        <PillLink tone="ghost" to={`/pay/${created.id}`}>Open checkout</PillLink>
-        <Pill tone="ghost" type="button" onClick={onReset}>New link</Pill>
-      </div>
+        <div className={s.options}>
+          <span className={s.caption}>They can pay with</span>
+          <ul>
+            {TOKENS.map((t) => (
+              <PayOption key={t.symbol} pay={t} bill={tok} amount={draft.amount} rates={rates} />
+            ))}
+          </ul>
+        </div>
+
+        <div className={s.share}>
+          <div
+            className={s.qr}
+            data-qr
+            data-ghost={created ? undefined : ""}
+            role={created ? "img" : undefined}
+            aria-label={created ? "QR code for the payment link" : undefined}
+            dangerouslySetInnerHTML={{ __html: qr }}
+          />
+          {created ? (
+            <div className={s.shareText}>
+              <code data-reveal>{created.url.replace(/^https?:\/\//, "")}</code>
+              <span className={s.small} data-reveal>
+                {created.expiresAt ? `Works until ${day(created.expiresAt)}` : "Never expires"}
+                {created.hash && (
+                  <>
+                    {" · "}
+                    <a href={explorerTx(created.hash)} target="_blank" rel="noreferrer">
+                      Transaction <span aria-hidden="true">↗</span>
+                    </a>
+                  </>
+                )}
+              </span>
+              <span className={s.shareActions} data-reveal>
+                <button
+                  type="button"
+                  className={s.copy}
+                  onClick={() => navigator.clipboard.writeText(created.url).then(() => setCopied("yes"), () => setCopied("failed"))}
+                  aria-live="polite"
+                >
+                  {copied === "yes" ? "Copied" : copied === "failed" ? "Select the link to copy" : "Copy link"}
+                </button>
+                <Link className={s.openLink} to={`/pay/${created.id}`}>
+                  Open checkout
+                </Link>
+              </span>
+            </div>
+          ) : (
+            <p className={s.small}>The link and its QR code appear here once it's created.</p>
+          )}
+        </div>
+      </article>
+
+      <p className={s.paneNote}>Rates move until they pay. Any price more than {MAX_DEVIATION_PCT}% over market is refused.</p>
     </div>
+  );
+}
+
+function PayOption({ pay, bill, amount, rates }: { pay: Token; bill: Token; amount: bigint; rates: FairRates | null }) {
+  const same = pay.symbol === bill.symbol;
+  const fair = same ? amount : rates?.fair(bill.symbol, pay.symbol, amount);
+  return (
+    <li className={s.option} data-empty={amount === 0n || undefined}>
+      <span className={s.optionToken}>
+        <TokenIcon symbol={pay.symbol} size={20} />
+        {pay.symbol}
+      </span>
+      <span className={s.optionAmount}>
+        {fair == null ? <i className={s.wait} aria-label="Loading" /> : `${same || amount === 0n ? "" : "≈ "}${money(fair, pay.decimals, { max: 2, roundUp: true })}`}
+      </span>
+      <span className={s.optionNote}>{same ? "Exact" : "At market"}</span>
+    </li>
   );
 }
