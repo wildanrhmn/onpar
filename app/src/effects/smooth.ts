@@ -1,13 +1,17 @@
 import Lenis from "lenis";
 import "lenis/dist/lenis.css";
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
 import { gsap, reduceMotion, ScrollTrigger } from "./motion";
 
 let lenis: Lenis | null = null;
 
-/** Eased page scrolling for the landing, driven by GSAP's ticker so ScrollTrigger stays in step. */
+/**
+ * Eased page scrolling for the landing, driven by GSAP's ticker so ScrollTrigger stays in step.
+ * A layout effect, so it is torn down before the next page scrolls to its top: otherwise a scroll
+ * still easing when a link is clicked gets one more frame and drags the new page down with it.
+ */
 export function useSmoothScroll() {
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (reduceMotion()) return;
     const l = new Lenis({ lerp: 0.1 });
     const tick = (t: number) => l.raf(t * 1000);
