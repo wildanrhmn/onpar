@@ -114,64 +114,6 @@
   }
 }
 
-/* --- Legs: one side of an exchange ------------------------------------------- */
-.leg {
-  padding: 18px 20px 16px;
-  border-radius: 20px;
-  background: var(--well);
-  border: 1.5px solid transparent;
-  transition: border-color 0.15s;
-}
-
-.leg:focus-within {
-  border-color: var(--line-strong);
-}
-
-.legLabel {
-  display: block;
-  font-size: 13px;
-  color: var(--ink-2);
-}
-
-.legRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 8px;
-}
-
-.legAmount {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font: 500 36px/1.15 var(--sans);
-  letter-spacing: -0.04em;
-  font-variant-numeric: tabular-nums;
-}
-
-input.legAmount {
-  width: 100%;
-  padding: 0;
-  border: 0;
-  outline: 0;
-  background: none;
-  color: var(--ink);
-}
-
-input.legAmount::placeholder {
-  color: var(--ink-3);
-}
-
-.legFoot {
-  margin-top: 6px;
-  font-size: 13px;
-  color: var(--ink-3);
-  font-variant-numeric: tabular-nums;
-}
-
 /* --- Token chips ------------------------------------------------------------- */
 .token {
   flex-shrink: 0;
@@ -212,17 +154,7 @@ input.legAmount::placeholder {
   border-radius: 50%;
 }
 
-@media (max-width: 760px) {
-  .legAmount {
-    font-size: 30px;
-  }
-}
-
 @media (max-width: 520px) {
-  .leg {
-    padding: 16px 16px 14px;
-  }
-
   .token small {
     display: none;
   }

@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { GUARD, tokenByContract } from "../../config/testnet";
 import { ConnectDialog } from "../../components/ConnectDialog";
-import { Head, Intro } from "../../components/Intro";
+import { PageHead } from "../../components/PageHead";
 import { Nav } from "../../components/Nav";
+import { useEntrance } from "../../effects/entrance";
 import { gsap, reduceMotion } from "../../effects/motion";
 import { useInvoice } from "../../hooks/useInvoice";
 import { useQuotes } from "../../hooks/useQuotes";
@@ -15,13 +16,15 @@ import { friendly } from "../../lib/messages";
 import { getGuard, payInvoice, type PayStage, type RouteQuote } from "../../lib/onpar";
 import { PayCard } from "./PayCard";
 import { Receipt, type Refund } from "./Receipt";
+import { PillLink } from "../../ui/Pill";
+import f from "../../ui/frame.module.css";
 import s from "./Checkout.module.css";
 
 // Why an invoice can't be paid. "Paid" here means the payment record itself is no longer kept.
 const CLOSED = {
-  Cancelled: { title: "This invoice was cancelled.", dim: "Nothing is owed." },
-  Expired: { title: "This invoice has expired.", dim: "Ask the merchant for a new one." },
-  Paid: { title: "This invoice is paid.", dim: "Its receipt is no longer stored." },
+  Cancelled: { title: "This invoice was cancelled.", dim: "Nothing is owed.", lead: "The merchant withdrew it, so it can't be paid." },
+  Expired: { title: "This invoice has expired.", dim: "Nothing is owed.", lead: "Ask the merchant for a new link." },
+  Paid: { title: "This invoice is paid.", dim: "Nothing more is owed.", lead: "Its receipt is no longer stored." },
 };
 
 /** The page a payment link opens: pay an open invoice, or see the receipt of a paid one. */
@@ -44,6 +47,7 @@ function CheckoutPage({ rawId }: { rawId: string | undefined }) {
   const [settled, setSettled] = useState<{ refund: Refund; hash: string | null } | null>(null);
   const [connecting, setConnecting] = useState(false);
   const card = useRef<HTMLFormElement>(null);
+  const root = useRef<HTMLElement>(null);
 
   // The limit shown to payers is read from the contract; the deployed value is the fallback.
   useEffect(() => {
@@ -79,30 +83,43 @@ function CheckoutPage({ rawId }: { rawId: string | undefined }) {
   }
 
   const phase = loaded.state === "ready" ? (payment ? "paid" : payable ? "open" : "closed") : loaded.state;
+  const closed = CLOSED[invoice?.status.tag === "Open" || !invoice ? "Expired" : invoice.status.tag];
+  useEntrance(root, phase);
   useTitle(invoice ? (payment ? `Paid ${amountOf(invoice)}` : payable ? `Pay ${amountOf(invoice)}` : label) : label);
 
   return (
     <>
       <Nav />
-      <main className={s.page}>
-        <Intro key={phase} phase={phase} split={phase === "open" || phase === "paid"}>
-          {loaded.state === "loading" && <Head kicker={label} title="Opening invoice" dim="One moment." />}
-          {loaded.state === "missing" && <Head kicker={label} title="Nothing to pay" dim="here." sub={loaded.message} />}
-          {id !== null && invoice && payment && <Receipt id={id} invoice={invoice} payment={payment} refund={settled?.refund ?? null} hash={settled?.hash ?? null} />}
+      <main>
+        <section ref={root} className={f.inner}>
+          {loaded.state === "loading" && (
+            <>
+              <PageHead kicker={label} tone="quiet" title="Opening invoice" dim="One moment." />
+              <div className={`${f.builder} ${s.waiting}`} data-builder aria-hidden="true" />
+            </>
+          )}
+          {loaded.state === "missing" && (
+            <>
+              <PageHead kicker={label} tone="quiet" title="Nothing to pay" dim="here." lead={loaded.message} />
+              <Onward />
+            </>
+          )}
+          {id !== null && invoice && payment && (
+            <Receipt id={id} invoice={invoice} payment={payment} refund={settled?.refund ?? null} hash={settled?.hash ?? null} maxDeviationBps={maxDeviationBps} />
+          )}
           {id !== null && invoice && !payment && !payable && (
-            <Head
-              kicker={invoiceLine(id, invoice)}
-              title={CLOSED[invoice.status.tag === "Open" ? "Expired" : invoice.status.tag].title}
-              dim={CLOSED[invoice.status.tag === "Open" ? "Expired" : invoice.status.tag].dim}
-            />
+            <>
+              <PageHead kicker={invoiceLine(id, invoice)} tone="quiet" title={closed.title} dim={closed.dim} lead={closed.lead} />
+              <Onward />
+            </>
           )}
           {id !== null && invoice && !payment && payable && (
             <>
-              <Head
+              <PageHead
                 kicker={invoiceLine(id, invoice)}
                 title={`Pay ${amountOf(invoice)}`}
                 dim={`to ${shortAddress(invoice.merchant)}.`}
-                sub={`Pay with whatever you hold. They receive exactly ${amountOf(invoice)}.`}
+                lead={`Pay with whatever you hold. They receive exactly ${amountOf(invoice)}, and no route over the market rate can run.`}
               />
               <PayCard
                 cardRef={card}
@@ -118,29 +135,28 @@ function CheckoutPage({ rawId }: { rawId: string | undefined }) {
                 onChoose={setChosen}
                 balances={balances}
                 hasWallet={!!wallet}
+                maxDeviationBps={maxDeviationBps}
                 stage={stage}
                 error={error}
                 onPay={pay}
               />
-              <ul className={s.guard} data-intro="note" aria-label="How this payment is protected">
-                {[
-                  "Every route is priced against Reflector, an independent market rate on Stellar.",
-                  `Any route more than ${maxDeviationBps / 100}% over that rate is refused.`,
-                  "What a swap sets aside but doesn't use comes straight back, in the same transaction.",
-                ].map((t) => (
-                  <li key={t}>
-                    <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
-                      <path d="M5 12.5 10 17 19 7" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                    {t}
-                  </li>
-                ))}
-              </ul>
             </>
           )}
-        </Intro>
+        </section>
       </main>
       <ConnectDialog open={connecting} onClose={() => setConnecting(false)} />
     </>
+  );
+}
+
+/** Where to go from an invoice that can't be paid. */
+function Onward() {
+  return (
+    <div className={f.actions} data-rise>
+      <PillLink to="/links">Make a payment link</PillLink>
+      <PillLink to="/" tone="ghost">
+        What is Onpar?
+      </PillLink>
+    </div>
   );
 }

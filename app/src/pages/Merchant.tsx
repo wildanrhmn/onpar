@@ -5,19 +5,22 @@ import { explorerTx, REFERENCE_MAX_LENGTH, TOKENS, tokenByContract, type Token }
 import { ConnectDialog } from "../components/ConnectDialog";
 import { InvoiceList, type Row } from "../components/InvoiceList";
 import { Nav } from "../components/Nav";
+import { PageHead } from "../components/PageHead";
 import { TokenSelect } from "../components/TokenSelect";
 import { toUnits } from "../lib/amount";
 import { addTrustlines, getBalances } from "../lib/chain";
 import { day, groupDigits, invoiceNumber, money, shortAddress } from "../lib/format";
 import { MAX_DEVIATION_PCT } from "../lib/market";
 import { friendly } from "../lib/messages";
-import { gsap, reduceMotion, SplitText } from "../effects/motion";
+import { useEntrance } from "../effects/entrance";
+import { gsap, reduceMotion } from "../effects/motion";
 import { cancelInvoice, createInvoice, invoicesOf } from "../lib/onpar";
 import { useFairRates, type FairRates } from "../hooks/useFairRates";
 import { useTitle } from "../hooks/useTitle";
 import { useWallet } from "../hooks/useWallet";
 import { Pill } from "../ui/Pill";
 import { TokenIcon } from "../ui/TokenChip";
+import f from "../ui/frame.module.css";
 import s from "./Merchant.module.css";
 
 const SETTLE = TOKENS.filter((t) => t.classic);
@@ -60,21 +63,7 @@ export function Merchant() {
     };
   }, [wallet]);
 
-  // The landing hero's entrance, quicker: words tip up, the builder follows.
-  useLayoutEffect(() => {
-    const el = hero.current;
-    if (!el || reduceMotion()) return;
-    const ctx = gsap.context(() => {
-      const split = SplitText.create(el.querySelectorAll("h1 [data-line]"), { type: "words" });
-      gsap
-        .timeline({ defaults: { ease: "expo.out" } })
-        .from(split.words, { yPercent: 50, rotateX: -45, opacity: 0, transformOrigin: "50% 100%", duration: 0.8, stagger: 0.04 }, 0.05)
-        .from("[data-rise]", { y: 14, opacity: 0, duration: 0.6, ease: "power3.out" }, 0.3)
-        .from("[data-builder]", { y: 60, opacity: 0, duration: 1.1 }, 0.2)
-        .from("[data-ticket]", { y: 30, opacity: 0, duration: 1 }, 0.45);
-    }, el);
-    return () => ctx.revert();
-  }, []);
+  useEntrance(hero);
 
   const mine = wallet && rows?.owner === wallet.address ? rows : null;
 
@@ -96,20 +85,15 @@ export function Merchant() {
     <>
       <Nav />
       <main>
-        <section ref={hero} className={s.hero} aria-labelledby="links-title">
-          <div className={s.inner}>
-            <p className={s.eyebrow} data-rise>
-              <i aria-hidden="true" />
-              Payment links
-            </p>
-            <header className={s.head}>
-              <h1 id="links-title" className={s.title}>
-                <span data-line>Bill in your currency.</span> <span data-line className={s.dim}>Get exactly that.</span>
-              </h1>
-              <p className={s.lead} data-rise>
-                Customers pay in {PAY_WITH}. You receive the amount on the link, to the cent.
-              </p>
-            </header>
+        <section ref={hero} aria-labelledby="links-title">
+          <div className={f.inner}>
+            <PageHead
+              id="links-title"
+              kicker="Payment links"
+              title="Bill in your currency."
+              dim="Get exactly that."
+              lead={`Customers pay in ${PAY_WITH}. You receive the amount on the link, to the cent.`}
+            />
             <Builder
               created={created}
               onCreated={(c, row) => {
@@ -125,9 +109,9 @@ export function Merchant() {
         </section>
 
         <section className={s.panel} aria-labelledby="invoices-title">
-          <div className={s.inner}>
+          <div className={f.inner}>
             <h2 id="invoices-title" className={s.h2}>
-              Your links. <span className={s.dim}>Newest first.</span>
+              Your links. <span className={f.dim}>Newest first.</span>
             </h2>
             {notice ? (
               <p className={s.empty} role={listError ? "alert" : undefined}>{notice}</p>
@@ -219,7 +203,7 @@ function Builder({ created, onCreated, onEdit, onConnect }: BuilderProps) {
   };
 
   return (
-    <div className={s.builder} data-builder>
+    <div className={f.builder} data-builder>
       <form className={s.form} onSubmit={submit} noValidate>
         <div className={s.leg}>
           <label className={s.label} htmlFor="amount">You receive</label>
@@ -342,8 +326,8 @@ function Preview({ draft, created, rates }: { draft: Draft; created: Created | n
   }, [created]);
 
   return (
-    <div ref={root} className={s.pane}>
-      <div className={s.paneHead}>
+    <div ref={root} className={f.pane}>
+      <div className={f.paneHead}>
         <span>What your customer sees</span>
         <span>
           {rates

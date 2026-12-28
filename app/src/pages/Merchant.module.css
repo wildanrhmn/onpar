@@ -1,81 +1,4 @@
-/* --- The headline, then the builder, straight on the page as on the landing ---------- */
-.hero {
-  position: relative;
-}
-
-.eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 18px;
-  font-size: 15px;
-  font-weight: 500;
-}
-
-.eyebrow i {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--lime);
-  box-shadow: 0 0 0 4px rgb(12 196 92 / 0.18);
-}
-
-.inner {
-  max-width: 1240px;
-  margin: 0 auto;
-  padding: clamp(40px, 6vw, 88px) clamp(20px, 4vw, 56px);
-}
-
-.hero .inner {
-  padding-top: 136px;
-  padding-bottom: clamp(32px, 4vw, 56px);
-}
-
-.head {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 26rem);
-  align-items: end;
-  gap: 24px 64px;
-}
-
-.title {
-  perspective: 600px;
-  font-family: var(--display);
-  font-weight: 500;
-  font-size: clamp(40px, 4.6vw, 64px);
-  line-height: 1.02;
-  letter-spacing: -0.045em;
-  text-wrap: balance;
-}
-
-.title [data-line] {
-  display: block;
-}
-
-.dim {
-  color: #a1a6a2;
-}
-
-.lead {
-  padding-bottom: 6px;
-  font-size: clamp(17px, 1.4vw, 19px);
-  line-height: 1.5;
-  color: var(--ink-2);
-  text-wrap: pretty;
-}
-
 /* --- The builder: one card, the form beside the customer's view ---------------------- */
-.builder {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 8px;
-  margin-top: clamp(36px, 4vw, 56px);
-  padding: 8px;
-  border-radius: 30px;
-  background: var(--surface);
-  box-shadow: inset 0 0 0 1.5px var(--rule);
-}
-
 .form {
   display: flex;
   flex-direction: column;
@@ -304,30 +227,6 @@
 }
 
 /* --- The customer's view: the invoice as the payer gets it ------------------------- */
-.pane {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 16px;
-  min-width: 0;
-  padding: 18px clamp(16px, 3vw, 40px) 20px;
-  border-radius: 22px;
-  background: var(--well);
-}
-
-.paneHead {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  width: 100%;
-  font-size: 13px;
-  color: var(--ink-3);
-}
-
-.paneHead span:first-child {
-  color: var(--ink-2);
-}
-
 .ticket {
   width: 100%;
   max-width: 440px;
@@ -580,8 +479,9 @@
 }
 
 /* --- The links ---------------------------------------------------------------------- */
-.panel {
-  position: relative;
+/* The list sits below the builder, so it doesn't need the frame's room for the nav. */
+.panel > div {
+  padding-top: clamp(24px, 4vw, 56px);
 }
 
 .h2 {
@@ -621,31 +521,7 @@
   }
 }
 
-@media (max-width: 960px) {
-  .hero .inner {
-    padding-top: 112px;
-  }
-
-  .head,
-  .builder {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .lead {
-    max-width: 34rem;
-  }
-}
-
 @media (max-width: 520px) {
-  .hero .inner {
-    padding: 96px 12px 12px;
-  }
-
-  .builder {
-    padding: 6px;
-    border-radius: 26px;
-  }
-
   .leg,
   .row,
   .foot {
@@ -654,14 +530,6 @@
 
   .sum {
     margin-inline: 18px;
-  }
-
-  .pane {
-    padding: 16px 10px 18px;
-  }
-
-  .paneHead {
-    padding-inline: 8px;
   }
 
   .ticket {

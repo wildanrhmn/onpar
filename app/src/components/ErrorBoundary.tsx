@@ -1,4 +1,7 @@
 import { Component, type ReactNode } from "react";
+import f from "../ui/frame.module.css";
+import ui from "../ui/ui.module.css";
+import { PageHead } from "./PageHead";
 
 type State = { failed: boolean };
 
@@ -16,13 +19,18 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
 
   render() {
     if (!this.state.failed) return this.props.children;
+    // Plain links, not the router's: whatever broke may be the router itself.
     return (
-      <main style={{ maxWidth: 520, margin: "20vh auto", padding: "0 24px", fontFamily: "system-ui, sans-serif" }}>
-        <h1 style={{ fontSize: 28, letterSpacing: "-0.02em" }}>This page hit a problem.</h1>
-        <p style={{ color: "#555", lineHeight: 1.5 }}>Nothing was paid or changed. Reload to try again.</p>
-        <p>
-          <a href={location.pathname}>Reload</a> · <a href="/">Go to the home page</a>
-        </p>
+      <main className={f.inner}>
+        <PageHead kicker="Something went wrong" tone="quiet" title="This page hit a problem." dim="Nothing was paid or changed." lead="Reload to try again. If it keeps happening, start again from the home page." />
+        <div className={f.actions}>
+          <a className={`${ui.pill} ${ui.primary}`} href={location.pathname}>
+            Reload
+          </a>
+          <a className={`${ui.pill} ${ui.ghost}`} href="/">
+            Go to the home page
+          </a>
+        </div>
       </main>
     );
   }
