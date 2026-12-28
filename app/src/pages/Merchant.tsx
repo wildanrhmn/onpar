@@ -98,6 +98,10 @@ export function Merchant() {
       <main>
         <section ref={hero} className={s.hero} aria-labelledby="links-title">
           <div className={s.inner}>
+            <p className={s.eyebrow} data-rise>
+              <i aria-hidden="true" />
+              Payment links
+            </p>
             <header className={s.head}>
               <h1 id="links-title" className={s.title}>
                 <span data-line>Bill in your currency.</span> <span data-line className={s.dim}>Get exactly that.</span>

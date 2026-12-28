@@ -8,6 +8,8 @@ export function ConnectDialog({ open, onClose }: { open: boolean; onClose: () =>
   const { connectBrowser, connectDemo } = useWallet();
   const [busy, setBusy] = useState<"browser" | "demo" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Closing the dialog ourselves to make way for the wallet's own picker isn't the user closing it.
+  const handingOff = useRef(false);
 
   useEffect(() => {
     const d = ref.current;
@@ -17,14 +19,26 @@ export function ConnectDialog({ open, onClose }: { open: boolean; onClose: () =>
   }, [open]);
 
   async function choose(kind: "browser" | "demo") {
+    const d = ref.current;
     setBusy(kind);
     setError(null);
+    // A modal dialog sits above everything and makes the page inert, so the wallet picker
+    // would open behind it. Step aside while it's up, and come back only to show an error.
+    if (kind === "browser" && d?.open) {
+      handingOff.current = true;
+      d.close();
+    }
     try {
       await (kind === "browser" ? connectBrowser() : connectDemo());
       onClose();
     } catch (e) {
-      console.error(e);
-      setError(friendly(e));
+      // Closing the wallet's picker is a change of mind, not an error: just offer the choice again.
+      const cancelled = (e as { code?: number } | null)?.code === -1;
+      if (!cancelled) {
+        console.error(e);
+        setError(friendly(e));
+      }
+      if (d && !d.open) d.showModal();
     } finally {
       setBusy(null);
     }
@@ -34,7 +48,10 @@ export function ConnectDialog({ open, onClose }: { open: boolean; onClose: () =>
     <dialog
       ref={ref}
       className={s.dialog}
-      onClose={onClose}
+      onClose={() => {
+        if (handingOff.current) handingOff.current = false;
+        else onClose();
+      }}
       onClick={(e) => e.target === ref.current && onClose()}
       aria-labelledby="connect-title"
     >

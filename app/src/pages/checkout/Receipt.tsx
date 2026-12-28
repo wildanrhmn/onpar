@@ -32,7 +32,7 @@ export function Receipt({ id, invoice, payment, refund, hash }: Props) {
 
   return (
     <>
-      <Head kicker={`Invoice ${invoiceNumber(id)} · Paid ${day(payment.paid_at)}`} title={`${amountOf(invoice)} paid.`} dim={`to ${shortAddress(invoice.merchant)}.`} />
+      <Head kicker={`Invoice ${invoiceNumber(id)} · Paid ${day(payment.paid_at)}`} title={`${amountOf(invoice)} paid.`} dim={`to ${shortAddress(invoice.merchant)}.`} sub="Checked against the market rate when it was paid. This is the record the contract kept." />
       <div className={c.card} data-intro="card">
         <div className={s.paidMark}>
           <span className={s.check} aria-hidden="true">

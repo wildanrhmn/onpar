@@ -1,15 +1,16 @@
-@import "@fontsource-variable/instrument-sans/standard.css";
+@import "@fontsource-variable/onest/index.css";
 @import "@fontsource-variable/geist-mono/index.css";
 
 /*
- * Onpar's one system: paper with rounded panels on it, one deep green for anything fair and one
- * vermilion for anything refused. Text steps are mixed from the ink so they stay in tune.
+ * Onpar's one system, shared with the landing: off-white paper, white cards, lime for anything
+ * fair and red for anything refused. Text steps are mixed from the ink so they stay in tune.
  */
 :root {
-  --paper: #f2f3ef;
+  --paper: #f9faf9;
   --surface: #ffffff;
-  --well: #eceee9;
-  --ink: #0f1412;
+  --well: #f1f2f1;
+  --rule: #d1d6d2;
+  --ink: #0f0f0f;
   --ink-1: color-mix(in oklab, var(--ink) 88%, transparent);
   --ink-2: color-mix(in oklab, var(--ink) 64%, transparent);
   --ink-3: color-mix(in oklab, var(--ink) 46%, transparent);
@@ -17,16 +18,20 @@
   --line-strong: color-mix(in oklab, var(--ink) 12%, transparent);
   --wash: color-mix(in oklab, var(--ink) 4%, transparent);
 
-  --par: #0b7a55;
-  --par-hover: #09694a;
-  --par-soft: #dcf2e7;
-  --par-line: #2fcf96;
-  --over: #c8401a;
-  --over-soft: #fbe4da;
-  --night: #0d1311;
+  /* Lime fills; --par is the same green, dark enough to read as text. */
+  --lime: #0cc45c;
+  --lime-hover: #0ab152;
+  --par: #07803c;
+  --par-hover: #066b32;
+  --par-soft: #dff2e4;
+  --par-line: #0cc45c;
+  --red: #ff5a4d;
+  --over: #d8392d;
+  --over-soft: #ffe3df;
+  --night: #0f0f0f;
 
-  --sans: "Instrument Sans Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --display: "Instrument Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --sans: "Onest Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --display: "Onest Variable", ui-sans-serif, system-ui, sans-serif;
   --mono: "Geist Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
 
   --ease-quint: cubic-bezier(0.22, 1, 0.36, 1);

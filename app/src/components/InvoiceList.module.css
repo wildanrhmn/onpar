@@ -12,7 +12,7 @@
   min-width: 0;
   padding: 22px 26px 24px;
   border-radius: 22px;
-  box-shadow: inset 0 0 0 1px var(--line-strong);
+  box-shadow: inset 0 0 0 1.5px var(--rule);
 }
 
 .cardTitle {
@@ -45,8 +45,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  font: 600 40px/1.05 var(--display);
-  font-variation-settings: "wdth" 88;
+  font: 500 40px/1.05 var(--display);
   letter-spacing: -0.04em;
   font-variant-numeric: tabular-nums;
 }
@@ -67,8 +66,7 @@
 .verdict {
   max-width: 30rem;
   margin-top: 14px;
-  font: 600 24px/1.2 var(--display);
-  font-variation-settings: "wdth" 88;
+  font: 500 24px/1.2 var(--display);
   letter-spacing: -0.025em;
   font-variant-numeric: tabular-nums;
   text-wrap: balance;
@@ -98,7 +96,7 @@
 .table {
   margin-top: 12px;
   border-radius: 22px;
-  box-shadow: inset 0 0 0 1px var(--line-strong);
+  box-shadow: inset 0 0 0 1.5px var(--rule);
 }
 
 .cols,
@@ -139,7 +137,7 @@
 }
 
 .row:hover {
-  background: var(--wash);
+  background: var(--well);
 }
 
 /* The link just made gets a green mark at its edge. */
@@ -184,8 +182,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font: 600 22px/1.15 var(--display);
-  font-variation-settings: "wdth" 88;
+  font: 500 22px/1.15 var(--display);
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
 }
@@ -288,7 +285,7 @@
   font-size: 13px;
   font-weight: 500;
   color: var(--ink-2);
-  box-shadow: inset 0 0 0 1px var(--line-strong);
+  box-shadow: inset 0 0 0 1.5px var(--rule);
   cursor: pointer;
   transition: background-color 0.2s, color 0.2s;
 }

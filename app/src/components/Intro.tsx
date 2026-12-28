@@ -3,7 +3,8 @@ import { gsap, reduceMotion, revealHeadline } from "../effects/motion";
 import s from "./Intro.module.css";
 
 /** Plays the page entrance each time the page changes phase (loading → open → paid). */
-export function Intro({ phase, children }: { phase: string; children: ReactNode }) {
+/** With `split`, the head sits on the left and the card on the right, on wide screens. */
+export function Intro({ phase, split, children }: { phase: string; split?: boolean; children: ReactNode }) {
   const root = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const el = root.current;
@@ -21,7 +22,7 @@ export function Intro({ phase, children }: { phase: string; children: ReactNode 
     return () => ctx.revert();
   }, [phase]);
   return (
-    <div ref={root} className={s.stack}>
+    <div ref={root} className={split ? s.split : s.stack}>
       {children}
     </div>
   );
@@ -32,7 +33,12 @@ type HeadProps = { kicker?: string; title: string; dim: string; sub?: string };
 export function Head({ kicker, title, dim, sub }: HeadProps) {
   return (
     <header className={s.head}>
-      {kicker && <p className={s.kicker} data-intro="kicker">{kicker}</p>}
+      {kicker && (
+        <p className={s.kicker} data-intro="kicker">
+          <i aria-hidden="true" />
+          {kicker}
+        </p>
+      )}
       <h1 className={s.title}>
         <span data-line>{title}</span> <span data-line className={s.dim}>{dim}</span>
       </h1>

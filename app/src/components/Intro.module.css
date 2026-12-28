@@ -13,18 +13,29 @@
 }
 
 .kicker {
-  font: 500 13px var(--mono);
-  letter-spacing: 0.01em;
-  color: var(--ink-3);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.kicker i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--lime);
+  box-shadow: 0 0 0 4px rgb(12 196 92 / 0.18);
 }
 
 .title {
-  margin-top: 14px;
+  margin-top: 18px;
   max-width: 14em;
-  font-weight: 300;
-  font-size: clamp(40px, 6vw, 76px);
+  font-weight: 500;
+  font-size: clamp(40px, 5.6vw, 76px);
   line-height: 1.02;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.05em;
   font-kerning: none;
 }
 
@@ -34,7 +45,48 @@
 }
 
 .dim {
-  color: var(--ink-3);
+  color: #a1a6a2;
+}
+
+/* Wide screens: what is owed on the left, the card on the right. */
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 480px);
+  grid-template-areas: "head card" "note card";
+  grid-template-rows: auto 1fr;
+  gap: 32px clamp(48px, 7vw, 120px);
+  align-items: start;
+}
+
+.split > header {
+  grid-area: head;
+  align-items: flex-start;
+  text-align: left;
+}
+
+.split .title {
+  font-size: clamp(40px, 4.4vw, 64px);
+}
+
+.split .dim {
+  white-space: nowrap;
+}
+
+.split > [data-intro="card"] {
+  grid-area: card;
+  margin-top: 0;
+}
+
+.split > [data-intro="note"] {
+  grid-area: note;
+}
+
+@media (max-width: 900px) {
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "head" "card" "note";
+    grid-template-rows: none;
+  }
 }
 
 .sub {
@@ -44,4 +96,5 @@
   line-height: 1.55;
   letter-spacing: -0.01em;
   color: var(--ink-2);
+  text-wrap: pretty;
 }

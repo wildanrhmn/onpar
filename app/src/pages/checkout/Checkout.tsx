@@ -85,7 +85,7 @@ function CheckoutPage({ rawId }: { rawId: string | undefined }) {
     <>
       <Nav />
       <main className={s.page}>
-        <Intro key={phase} phase={phase}>
+        <Intro key={phase} phase={phase} split={phase === "open" || phase === "paid"}>
           {loaded.state === "loading" && <Head kicker={label} title="Opening invoice" dim="One moment." />}
           {loaded.state === "missing" && <Head kicker={label} title="Nothing to pay" dim="here." sub={loaded.message} />}
           {id !== null && invoice && payment && <Receipt id={id} invoice={invoice} payment={payment} refund={settled?.refund ?? null} hash={settled?.hash ?? null} />}
@@ -122,10 +122,20 @@ function CheckoutPage({ rawId }: { rawId: string | undefined }) {
                 error={error}
                 onPay={pay}
               />
-              <p className={s.note} data-intro="note">
-                Every route is checked against an independent market price. Routes more than {maxDeviationBps / 100}% above it are refused,
-                so you never pay a bad rate.
-              </p>
+              <ul className={s.guard} data-intro="note" aria-label="How this payment is protected">
+                {[
+                  "Every route is priced against Reflector, an independent market rate on Stellar.",
+                  `Any route more than ${maxDeviationBps / 100}% over that rate is refused.`,
+                  "What a swap sets aside but doesn't use comes straight back, in the same transaction.",
+                ].map((t) => (
+                  <li key={t}>
+                    <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+                      <path d="M5 12.5 10 17 19 7" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                    {t}
+                  </li>
+                ))}
+              </ul>
             </>
           )}
         </Intro>

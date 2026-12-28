@@ -75,7 +75,7 @@ export function Nav() {
               </div>
             </>
           ) : (
-            <Pill className={s.cta} onClick={() => setConnecting(true)}>
+            <Pill tone="ink" className={s.cta} onClick={() => setConnecting(true)}>
               Connect wallet
             </Pill>
           )}

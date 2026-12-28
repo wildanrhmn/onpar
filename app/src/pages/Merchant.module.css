@@ -1,21 +1,23 @@
-/* --- First panel: the headline, then the builder, under the landing hero's glow ---- */
+/* --- The headline, then the builder, straight on the page as on the landing ---------- */
 .hero {
   position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  margin-top: var(--gutter);
-  border-radius: var(--panel-radius);
-  background: var(--surface);
 }
 
-.hero::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background:
-    radial-gradient(42% 55% at 78% 100%, rgb(47 207 150 / 0.2), transparent 70%),
-    radial-gradient(38% 45% at 58% 108%, rgb(124 199 255 / 0.18), transparent 70%);
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.eyebrow i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--lime);
+  box-shadow: 0 0 0 4px rgb(12 196 92 / 0.18);
 }
 
 .inner {
@@ -39,9 +41,8 @@
 .title {
   perspective: 600px;
   font-family: var(--display);
-  font-weight: 600;
+  font-weight: 500;
   font-size: clamp(40px, 4.6vw, 64px);
-  font-variation-settings: "wdth" 88;
   line-height: 1.02;
   letter-spacing: -0.045em;
   text-wrap: balance;
@@ -52,7 +53,7 @@
 }
 
 .dim {
-  color: var(--ink-3);
+  color: #a1a6a2;
 }
 
 .lead {
@@ -72,7 +73,7 @@
   padding: 8px;
   border-radius: 30px;
   background: var(--surface);
-  box-shadow: inset 0 0 0 1px var(--line-strong);
+  box-shadow: inset 0 0 0 1.5px var(--rule);
 }
 
 .form {
@@ -154,8 +155,7 @@
   background: none;
   color: var(--ink);
   caret-color: var(--par);
-  font: 600 56px/1.05 var(--display);
-  font-variation-settings: "wdth" 88;
+  font: 500 56px/1.05 var(--display);
   letter-spacing: -0.045em;
   font-variant-numeric: tabular-nums;
 }
@@ -199,7 +199,7 @@
 }
 
 .text:hover {
-  box-shadow: inset 0 0 0 1px var(--line-strong);
+  box-shadow: inset 0 0 0 1.5px var(--rule);
 }
 
 .text:focus-visible {
@@ -243,7 +243,7 @@
   background: var(--surface);
   color: var(--ink);
   font-weight: 500;
-  box-shadow: inset 0 0 0 1px var(--line-strong);
+  box-shadow: inset 0 0 0 1.5px var(--rule);
 }
 
 .segment input:focus-visible + span {
@@ -312,7 +312,7 @@
   min-width: 0;
   padding: 18px clamp(16px, 3vw, 40px) 20px;
   border-radius: 22px;
-  background: var(--paper);
+  background: var(--well);
 }
 
 .paneHead {
@@ -334,7 +334,7 @@
   padding: 22px 24px 24px;
   border-radius: 20px;
   background: var(--surface);
-  box-shadow: inset 0 0 0 1px var(--line);
+  box-shadow: inset 0 0 0 1.5px var(--rule);
 }
 
 .top {
@@ -367,8 +367,7 @@
   justify-content: space-between;
   gap: 12px;
   margin-top: 2px;
-  font: 600 42px/1.05 var(--display);
-  font-variation-settings: "wdth" 88;
+  font: 500 42px/1.05 var(--display);
   letter-spacing: -0.04em;
   font-variant-numeric: tabular-nums;
 }
@@ -396,7 +395,8 @@
 .meta {
   margin-top: 6px;
   overflow: hidden;
-  font: 12px/1.4 var(--mono);
+  font-size: 13px;
+  line-height: 1.4;
   color: var(--ink-3);
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -443,7 +443,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font: 600 18px var(--display);
-  font-variation-settings: "wdth" 88;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
@@ -553,21 +552,22 @@
 }
 
 .copy {
-  background: var(--ink);
-  color: #fff;
+  background: var(--lime);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1.5px var(--ink);
 }
 
 .copy:hover {
-  background: color-mix(in oklab, var(--ink) 85%, white);
+  background: var(--lime-hover);
 }
 
 .openLink {
   color: var(--ink);
-  box-shadow: inset 0 0 0 1px var(--line-strong);
+  box-shadow: inset 0 0 0 1.5px var(--ink);
 }
 
 .openLink:hover {
-  background: var(--wash);
+  background: var(--well);
 }
 
 .paneNote {
@@ -579,18 +579,15 @@
   text-wrap: balance;
 }
 
-/* --- Second panel: the links ----------------------------------------------------- */
+/* --- The links ---------------------------------------------------------------------- */
 .panel {
-  margin-top: var(--gutter);
-  border-radius: var(--panel-radius);
-  background: var(--surface);
+  position: relative;
 }
 
 .h2 {
   font-family: var(--display);
-  font-weight: 600;
+  font-weight: 500;
   font-size: clamp(30px, 3.2vw, 44px);
-  font-variation-settings: "wdth" 88;
   line-height: 1.02;
   letter-spacing: -0.04em;
 }
@@ -598,8 +595,8 @@
 .empty {
   margin-top: 32px;
   padding: 48px 24px;
+  border: 1.5px dashed var(--rule);
   border-radius: 20px;
-  background: var(--paper);
   color: var(--ink-2);
   text-align: center;
 }

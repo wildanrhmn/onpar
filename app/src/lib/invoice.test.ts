@@ -41,7 +41,12 @@ describe("defaultToken", () => {
     expect(defaultToken(invoice, { USDC: 0n, EURC: 10n, XLM: 5_000_000_000n })).toBe(XLM);
   });
 
-  it("still offers another currency to an empty or unknown wallet", () => {
-    expect(defaultToken(invoice, null)).toBe(USDC);
+  it("offers XLM to an empty or unknown wallet", () => {
+    expect(defaultToken(invoice, null)).toBe(XLM);
+    expect(defaultToken(invoice, { USDC: 0n, EURC: 0n, XLM: 0n })).toBe(XLM);
+  });
+
+  it("offers another currency when the invoice itself is in XLM", () => {
+    expect(defaultToken({ ...invoice, token: XLM }, null)).toBe(USDC);
   });
 });

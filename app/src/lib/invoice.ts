@@ -35,5 +35,7 @@ export function defaultToken(invoice: Pick<Invoice, "amount" | "token">, balance
   const other = TOKENS.find((t) => t.contract !== invoice.token && held(t) > 0n);
   if (other) return other.contract;
   if (own && held(own) > 0n) return invoice.token;
-  return TOKENS.find((t) => t.contract !== invoice.token)!.contract;
+  // Nothing held yet: XLM, since every new Stellar wallet starts with some.
+  const xlm = TOKENS.find((t) => !t.classic && t.contract !== invoice.token);
+  return (xlm ?? TOKENS.find((t) => t.contract !== invoice.token)!).contract;
 }
