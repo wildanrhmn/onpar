@@ -1,0 +1,30 @@
+/* The landing's own palette: near-white, three greys, one bright green and three pastels. */
+.page {
+  --bg: #f9faf9;
+  --stage: #f1f2f1;
+  --card: #eceeec;
+  --rule: #d1d6d2;
+  --text: #0f0f0f;
+  --g1: #5a585a;
+  --g2: #727472;
+  --g3: #a1a6a2;
+  --lime: #0cc45c;
+  --lime-hover: #0ab152;
+  --deep: #032b1a;
+  --sky: #9dc4f5;
+  --baby: #ffcadc;
+  --lemon: #fbe74e;
+  --mint: #dff2e4;
+  --red: #ff5a4d;
+  --onest: "Onest Variable", ui-sans-serif, system-ui, sans-serif;
+
+  min-height: 100svh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--onest);
+  overflow-x: clip;
+}
+
+:where(.page) a {
+  text-decoration: none;
+}

@@ -1,0 +1,236 @@
+.section {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  align-items: center;
+  gap: clamp(32px, 5vw, 96px);
+  max-width: 1440px;
+  min-height: 100svh;
+  margin: 0 auto;
+  padding: clamp(80px, 10vw, 160px) clamp(20px, 5vw, 104px);
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  max-width: 440px;
+}
+
+.title {
+  margin: 20px 0 24px !important;
+  font-size: clamp(44px, 5.4vw, 84px);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+
+.summary {
+  max-width: 34ch;
+  color: var(--g1);
+  font-size: clamp(16px, 1.2vw, 18px);
+  line-height: 1.45;
+}
+
+/* One pill, like a search field: what the check found, when, and a way to run it again. */
+.status {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  margin-top: 40px;
+  padding: 8px 8px 8px 22px;
+  border: 1.5px solid var(--text);
+  border-radius: 999px;
+  background: #fff;
+}
+
+.status > span:nth-child(2) {
+  display: grid;
+  flex: 1;
+  font-size: 16px;
+  line-height: 1.25;
+}
+
+.status b {
+  font-weight: 600;
+}
+
+.status small {
+  color: var(--g2);
+  font-size: 13px;
+}
+
+.live {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--g3);
+}
+
+.live[data-live] {
+  background: var(--lime);
+  box-shadow: 0 0 0 4px rgb(12 196 92 / 0.2);
+}
+
+.again {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--text);
+  color: #fff;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.again:hover:not(:disabled) {
+  background: #2b2d2b;
+}
+
+.again:disabled {
+  cursor: default;
+}
+
+.again[data-running] svg {
+  animation: spin 0.9s linear infinite;
+}
+
+.again:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 3px;
+}
+
+@keyframes spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .again[data-running] svg {
+    animation: none;
+  }
+}
+
+.window {
+  position: relative;
+  height: min(620px, 76svh);
+  overflow: hidden;
+  mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent);
+}
+
+.wheel {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 20px;
+  height: 88px;
+  margin-top: -44px;
+  color: var(--g3);
+  transition: color 0.4s ease;
+  will-change: transform, opacity;
+}
+
+.row[data-current] {
+  color: var(--text);
+}
+
+.pair,
+.name {
+  translate: var(--arc, 0) 0;
+  scale: var(--shrink, 1);
+  transform-origin: left center;
+}
+
+.pair {
+  display: inline-flex;
+  padding: 8px;
+  border: 1.5px solid currentColor;
+  border-radius: 999px;
+}
+
+.pair > * + * {
+  margin-left: -10px;
+}
+
+.name {
+  display: grid;
+  min-width: 0;
+}
+
+.name b {
+  font-size: clamp(34px, 3.6vw, 56px);
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+}
+
+.name small {
+  overflow: hidden;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.verdict {
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+}
+
+.verdict i {
+  font: 500 15px var(--mono);
+  font-style: normal;
+}
+
+.verdict em {
+  padding: 4px 14px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 600;
+  background: var(--card);
+}
+
+.row[data-current][data-state="fair"] em {
+  background: var(--lime);
+  color: var(--text);
+}
+
+.row[data-current][data-state="refused"] em {
+  background: var(--red);
+  color: #fff;
+}
+
+.row[data-current][data-state="refused"] i {
+  color: #d8392d;
+}
+
+@media (max-width: 899px) {
+  .section {
+    grid-template-columns: 1fr;
+    min-height: 0;
+  }
+
+  .window {
+    height: 440px;
+  }
+
+  .name b {
+    font-size: 30px;
+  }
+}

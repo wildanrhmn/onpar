@@ -9,3 +9,8 @@
   src: url("../../node_modules/@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2");
   font-weight: 100 900;
 }
+@font-face {
+  font-family: "Onest";
+  src: url("../../node_modules/@fontsource-variable/onest/files/onest-latin-wght-normal.woff2");
+  font-weight: 100 900;
+}

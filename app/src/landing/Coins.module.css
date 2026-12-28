@@ -1,0 +1,19 @@
+.coins {
+  display: inline-flex;
+  flex: none;
+}
+
+.coin {
+  display: grid;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--lime, #0cc45c);
+}
+
+.coin + .coin {
+  margin-left: calc(var(--size) * -0.38);
+}
+
+.coin :global(svg),
+.coin img {
+  display: block;
+}

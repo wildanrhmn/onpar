@@ -1,0 +1,171 @@
+.section {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: clamp(80px, 10vw, 160px) clamp(20px, 5vw, 104px);
+}
+
+.title {
+  margin-bottom: clamp(40px, 6vw, 88px) !important;
+  font-size: clamp(44px, 6vw, 96px);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.05em;
+  text-align: center;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 32px;
+  min-height: 520px;
+  padding: clamp(28px, 2.6vw, 40px);
+  border-radius: 32px;
+  transition: translate 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.card:hover {
+  translate: 0 -1rem;
+}
+
+.card[data-tone="sky"] {
+  background: var(--sky);
+}
+
+.card[data-tone="baby"] {
+  background: var(--baby);
+}
+
+.card[data-tone="lemon"] {
+  background: var(--lemon);
+}
+
+.card p {
+  font-size: clamp(20px, 1.7vw, 26px);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.zero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.tile {
+  display: block;
+  width: 88px;
+  height: 88px;
+}
+
+.zero b {
+  font-size: 88px;
+  font-weight: 500;
+  letter-spacing: -0.05em;
+  line-height: 1;
+}
+
+.cursor {
+  position: absolute;
+  left: 64px;
+  bottom: -22px;
+}
+
+.rows {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rows li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border: 1.5px solid var(--text);
+  border-radius: 999px;
+  background: #fff;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.rows li b {
+  font: 500 14px var(--mono);
+}
+
+.rows li b,
+.rows li svg {
+  color: #d8392d;
+}
+
+.rows li[data-ok] b,
+.rows li[data-ok] svg {
+  color: #078a3e;
+}
+
+.dot {
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid var(--text);
+  border-radius: 50%;
+  background: var(--red);
+}
+
+.rows li[data-ok] .dot {
+  background: var(--lime);
+}
+
+.chat {
+  display: grid;
+  gap: 12px;
+}
+
+.bubble {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  justify-self: start;
+}
+
+.bubble > span:last-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 20px;
+  border: 1.5px solid var(--text);
+  border-radius: 999px;
+  background: #fff;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.avatar {
+  display: block;
+  width: 44px;
+  height: 44px;
+}
+
+.reply {
+  justify-self: end;
+}
+
+@media (max-width: 960px) {
+  .cards {
+    grid-template-columns: 1fr;
+  }
+
+  .card {
+    min-height: 380px;
+  }
+}

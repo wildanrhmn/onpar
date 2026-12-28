@@ -1,0 +1,183 @@
+.section {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(32px, 4vw, 56px);
+  min-height: 100svh;
+  padding: 120px 0 72px;
+  overflow: hidden;
+}
+
+.head {
+  display: grid;
+  gap: 16px;
+  padding: 0 clamp(20px, 5vw, 104px);
+}
+
+.title {
+  font-size: clamp(44px, 6.4vw, 104px);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.05em;
+}
+
+.track {
+  display: flex;
+  gap: 20px;
+  margin: 0;
+  padding: 0 clamp(20px, 5vw, 104px);
+  list-style: none;
+}
+
+.rule {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  gap: 10px;
+  width: clamp(270px, 24vw, 340px);
+  padding: 26px 22px 22px;
+  border-radius: 28px;
+  background: var(--card);
+  will-change: transform;
+}
+
+.rule h3 {
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+
+.rule p {
+  min-height: 3.6em;
+  color: var(--g1);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.art {
+  display: grid;
+  align-content: center;
+  height: 220px;
+  margin-top: 12px;
+  padding: 20px;
+  border: 1.5px solid var(--text);
+  border-radius: 20px;
+  background: #fff;
+}
+
+.scale {
+  width: 100%;
+}
+
+.rates,
+.venues {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rates li,
+.venues li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--stage);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.rates b,
+.venues b {
+  margin-left: auto;
+  font: 500 13px var(--mono);
+}
+
+.venues li b {
+  color: #d8392d;
+}
+
+.venues li[data-ok] b {
+  color: #078a3e;
+}
+
+.meter {
+  display: grid;
+  gap: 12px;
+  font-size: 14px;
+  color: var(--g1);
+}
+
+.meter b {
+  color: var(--text);
+}
+
+.meter i {
+  height: 14px;
+  border: 1.5px solid var(--text);
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--lime) var(--fill), #fff var(--fill));
+}
+
+.meter span:last-child {
+  justify-self: end;
+}
+
+.held,
+.paid {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  text-align: center;
+}
+
+.held b {
+  font-size: 72px;
+  font-weight: 500;
+  letter-spacing: -0.05em;
+  line-height: 1;
+}
+
+.held span,
+.paid span:last-child {
+  color: var(--g1);
+  font-size: 14px;
+}
+
+.paid b {
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.tick {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 6px;
+  border: 1.5px solid var(--text);
+  border-radius: 50%;
+  background: var(--lime);
+}
+
+@media (max-width: 899px), (prefers-reduced-motion: reduce) {
+  .section {
+    min-height: 0;
+    padding: 80px 0;
+  }
+
+  .track {
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    padding-bottom: 8px;
+  }
+
+  .rule {
+    scroll-snap-align: start;
+  }
+}

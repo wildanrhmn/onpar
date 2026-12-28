@@ -19,14 +19,42 @@ export function marketServer(url: string = MAINNET.rpcUrl) {
   return new rpc.Server(url);
 }
 
+/** The contract itself said no. Anything else (network, rate limit) is not an answer about the route. */
+class ContractRefused extends Error {}
+
+// The public RPC rate-limits bursts, so at most a few reads are in flight and a 429 is retried.
+const MAX_IN_FLIGHT = 4;
+let inFlight = 0;
+const waiting: (() => void)[] = [];
+
+async function slot<T>(run: () => Promise<T>): Promise<T> {
+  if (inFlight >= MAX_IN_FLIGHT) await new Promise<void>((go) => waiting.push(go));
+  inFlight++;
+  try {
+    return await run();
+  } finally {
+    inFlight--;
+    waiting.shift()?.();
+  }
+}
+
+const limited = (e: unknown) => (e as { response?: { status?: number } })?.response?.status === 429;
+
 async function view(server: rpc.Server, id: string, method: string, ...args: xdr.ScVal[]): Promise<unknown> {
   const tx = new TransactionBuilder(source, { fee: BASE_FEE, networkPassphrase: MAINNET.passphrase })
     .addOperation(new Contract(id).call(method, ...args))
     .setTimeout(30)
     .build();
-  const sim = await server.simulateTransaction(tx);
-  if (rpc.Api.isSimulationError(sim)) throw new Error(sim.error);
-  return scValToNative(sim.result!.retval);
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const sim = await slot(() => server.simulateTransaction(tx));
+      if (rpc.Api.isSimulationError(sim)) throw new ContractRefused(sim.error);
+      return scValToNative(sim.result!.retval);
+    } catch (e) {
+      if (!limited(e) || attempt === 3) throw e;
+      await new Promise((r) => setTimeout(r, 700 * 2 ** attempt));
+    }
+  }
 }
 
 const addr = (a: string) => new Address(a).toScVal();
@@ -64,8 +92,10 @@ export async function venueQuote(server: rpc.Server, venue: Venue, tokenIn: stri
     const args = [u32(tokens.indexOf(tokenIn)), u32(tokens.indexOf(tokenOut)), nativeToScVal(amountOut, { type: "u128" })];
     const v = (await view(server, venue.address, "estimate_swap_strict_receive", ...args)) as bigint;
     return v > 0n ? v : null;
-  } catch {
-    return null; // the contract treats a venue that errors as unavailable
+  } catch (e) {
+    // The contract treats a venue that errors as unavailable; a failed request is passed on instead.
+    if (e instanceof ContractRefused) return null;
+    throw e;
   }
 }
 

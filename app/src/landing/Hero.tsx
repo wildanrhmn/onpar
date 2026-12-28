@@ -1,46 +1,52 @@
 import { useLayoutEffect, useRef } from "react";
-import { gsap, reduceMotion, SplitText } from "../effects/motion";
-import { PillLink } from "../ui/Pill";
-import { ParCheck } from "./ParCheck";
+import { Link } from "react-router-dom";
+import { gsap, reduceMotion } from "../effects/motion";
+import { Coins } from "./Coins";
+import { Tile } from "./Tile";
 import s from "./Hero.module.css";
 
+/** The opening line with the mark set between its words, then one way in. */
 export function Hero() {
   const root = useRef<HTMLElement>(null);
 
-  // Words tip up into place, the copy follows, and the check is dealt in from below.
   useLayoutEffect(() => {
     const el = root.current;
     if (!el || reduceMotion()) return;
     const ctx = gsap.context(() => {
-      const split = SplitText.create(el.querySelectorAll("h1 [data-line]"), { type: "words" });
       gsap
-        .timeline({ defaults: { ease: "expo.out" } })
-        .from(split.words, { yPercent: 50, rotateX: -45, opacity: 0, transformOrigin: "50% 100%", duration: 0.9, stagger: 0.05 }, 0.1)
-        .from("[data-hero=copy]", { y: 14, opacity: 0, duration: 0.6, stagger: 0.08, ease: "power3.out" }, 0.35)
-        .from("[data-hero=card]", { y: 140, opacity: 0, duration: 1.3 }, 0.4);
+        .timeline({ delay: 0.15 })
+        .from("[data-kicker] span", { yPercent: 110, duration: 1, stagger: 0.08, ease: "power3.out" }, 0)
+        .from("[data-left]", { x: "12rem", autoAlpha: 0, duration: 1.3, ease: "power4.out" }, 0.1)
+        .from("[data-right]", { x: "-12rem", autoAlpha: 0, duration: 1.3, ease: "power4.out" }, 0.1)
+        .from("[data-tile]", { scale: 0, rotate: -90, duration: 1.3, ease: "elastic.out(1, 0.6)" }, 0.25)
+        .from("[data-cta]", { y: 40, autoAlpha: 0, duration: 0.9, ease: "power3.out" }, 0.55);
+
+      gsap.to("[data-lift]", {
+        scale: 0.8,
+        autoAlpha: 0,
+        ease: "power1.inOut",
+        scrollTrigger: { trigger: el, start: "top top", end: "+=80%", scrub: 1 },
+      });
     }, el);
     return () => ctx.revert();
   }, []);
 
   return (
-    <section ref={root} className={s.hero} aria-labelledby="hero-title">
-      <div className={s.grid}>
-        <div className={s.copy}>
-          <h1 id="hero-title" className={s.title}>
-            <span data-line>Every conversion, checked.</span> <span data-line className={s.dim}>Bad rates are refused.</span>
-          </h1>
-          <p className={s.lead} data-hero="copy">
-            Onpar settles payments across currencies on Stellar. Every route is priced against an independent market rate,
-            and one that overcharges can't go through.
-          </p>
-          <div className={s.actions} data-hero="copy">
-            <PillLink to="/links">Create a payment link</PillLink>
-            <a className={s.quiet} href="#how">
-              See how it works
-            </a>
-          </div>
-        </div>
-        <ParCheck />
+    <section ref={root} id="top" className={s.hero}>
+      <div className={s.inner} data-lift>
+        <p className={s.kicker} data-kicker>
+          <span>Accept USDC, EURC or XLM.</span>
+          <span>Never more than the market rate.</span>
+        </p>
+        <h1 className={s.title} aria-label="Get paid on par.">
+          <span data-left>Get paid</span>
+          <Tile className={s.tile} data-tile />
+          <span data-right>on par.</span>
+        </h1>
+        <Link to="/links" className={s.cta} data-cta>
+          <Coins size={28} />
+          Create a payment link
+        </Link>
       </div>
     </section>
   );

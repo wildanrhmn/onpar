@@ -1,55 +1,42 @@
-import { useRef } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { PillLink } from "../ui/Pill";
+import { goTo } from "../effects/smooth";
 import { Wordmark } from "../ui/Wordmark";
-import { useNavScroll } from "../hooks/useNavScroll";
 import s from "./LandingNav.module.css";
 
 const LINKS = [
-  { href: "#how", label: "How it works" },
-  { href: "#merchants", label: "Merchants" },
-  { href: "#developers", label: "Developers" },
+  { id: "how", label: "How it works" },
+  { id: "routes", label: "Live routes" },
+  { id: "rules", label: "Rules" },
+  { id: "faq", label: "FAQ" },
 ];
 
+/** Logo and app link stay put; the section links step aside once the hero is gone. */
 export function LandingNav() {
-  const { scrolled, hidden, show } = useNavScroll();
-  const marker = useRef<HTMLSpanElement>(null);
+  const [past, setPast] = useState(false);
 
-  // One soft pill slides under whichever link the pointer is on.
-  const point = (el: HTMLElement | null) => {
-    const m = marker.current;
-    if (!m) return;
-    if (!el) {
-      m.style.opacity = "0";
-      return;
-    }
-    m.style.opacity = "1";
-    m.style.width = `${el.offsetWidth}px`;
-    m.style.transform = `translateX(${el.offsetLeft}px)`;
-  };
+  useEffect(() => {
+    const on = () => setPast(scrollY > innerHeight * 0.4);
+    on();
+    addEventListener("scroll", on, { passive: true });
+    return () => removeEventListener("scroll", on);
+  }, []);
 
   return (
-    <header
-      className={s.nav}
-      data-scrolled={scrolled || undefined}
-      data-hidden={hidden || undefined}
-      // Keyboard users tabbing into the nav always see it.
-      onFocus={show}
-    >
-      <Link to="/" className={s.brand} aria-label="Onpar home">
+    <header className={s.bar} data-past={past || undefined}>
+      <a href="#top" className={s.logo} onClick={goTo("top")} aria-label="Onpar, back to top">
         <Wordmark />
-      </Link>
-      <nav className={s.links} aria-label="Sections" onPointerLeave={() => point(null)}>
-        <span ref={marker} className={s.marker} aria-hidden="true" />
+      </a>
+      <nav className={s.links} aria-label="Sections">
         {LINKS.map((l) => (
-          <a key={l.href} href={l.href} onPointerEnter={(e) => point(e.currentTarget)} onFocus={(e) => point(e.currentTarget)} onBlur={() => point(null)}>
+          <a key={l.id} href={`#${l.id}`} onClick={goTo(l.id)}>
             {l.label}
           </a>
         ))}
       </nav>
-      <PillLink to="/links" className={s.cta}>
+      <Link to="/links" className={s.app}>
         Open app
-      </PillLink>
+      </Link>
     </header>
   );
 }

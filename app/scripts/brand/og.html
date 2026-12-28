@@ -1,82 +1,42 @@
 <!doctype html>
 <meta charset="utf-8" />
 <link rel="stylesheet" href="fonts.css" />
-<!-- Figures are the 22 Dec 2026 16:13 UTC mainnet snapshot used by the landing fallback. -->
+<!-- Route figures are the 22 Dec 2026 16:13 UTC mainnet snapshot used by the landing fallback. -->
 <style>
   * { box-sizing: border-box; margin: 0; }
   html:not(.ready) body { visibility: hidden; }
   body {
-    width: 1200px; height: 630px; overflow: hidden; background: #f2f3ef;
-    font-family: "Instrument Sans"; color: #0f1412; letter-spacing: -0.02em;
+    width: 1200px; height: 630px; overflow: hidden; background: #f9faf9;
+    font-family: "Onest"; color: #0f0f0f; display: flex; flex-direction: column; align-items: center; justify-content: center; padding-top: 40px;
   }
-  .panel {
-    position: absolute; inset: 24px; border-radius: 32px; overflow: hidden; background:
-      radial-gradient(55% 70% at 100% 100%, #d5f1e4, transparent 70%),
-      radial-gradient(40% 60% at 62% 110%, #dbecf7, transparent 70%), #fff;
-  }
-  .brand { position: absolute; left: 64px; top: 56px; display: flex; align-items: center; gap: 10px;
-    font-size: 30px; font-weight: 600; letter-spacing: -0.03em; }
-  .brand svg { width: 40px; height: 40px; }
-  h1 { position: absolute; left: 64px; top: 160px; width: 520px; font-size: 70px; line-height: 0.98;
-    font-weight: 600; font-stretch: 88%; letter-spacing: -0.045em; }
-  h1 span { color: rgb(15 20 18 / 0.42); }
-  .sub { position: absolute; left: 64px; bottom: 60px; font-size: 24px; color: rgb(15 20 18 / 0.6); }
-  .card { position: absolute; right: 56px; top: 64px; width: 500px; background: #fff; border-radius: 28px;
-    box-shadow: 0 0 0 1px rgb(15 20 18 / 0.07), 0 30px 60px -20px rgb(15 20 18 / 0.18); overflow: hidden; }
-  .ask { padding: 24px 28px 20px; display: flex; justify-content: space-between; align-items: end;
-    border-bottom: 1px solid rgb(15 20 18 / 0.07); }
-  .ask small { display: block; font-size: 15px; color: rgb(15 20 18 / 0.55); margin-bottom: 4px; }
-  .ask b { font-size: 40px; font-weight: 500; font-stretch: 88%; letter-spacing: -0.03em; }
-  .ask i { font-style: normal; font-size: 17px; font-weight: 500; color: rgb(15 20 18 / 0.7); }
-  .scale { position: relative; height: 72px; margin: 6px 28px 0; }
-  .track { position: absolute; left: 0; right: 0; top: 34px; height: 4px; border-radius: 2px;
-    background: linear-gradient(90deg, #eceee9 0 35.25%, #2fcf96 35.25% 54.75%, #fbe4da 54.75%); }
-  .tick { position: absolute; top: 24px; width: 2px; height: 24px; background: #0f1412; border-radius: 1px; }
-  .tick em { position: absolute; top: 28px; left: 50%; transform: translateX(-50%); font-style: normal;
-    font-size: 12px; color: rgb(15 20 18 / 0.55); white-space: nowrap; }
-  .dot { position: absolute; top: 29px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%;
-    background: #0b7a55; box-shadow: 0 0 0 3px #fff; }
-  .dot.over { background: #c8401a; }
-  .brk { position: absolute; left: 88%; top: 26px; width: 2px; height: 20px; background: #c8401a; transform: rotate(20deg); }
-  .far { position: absolute; right: 0; top: 2px; font: 500 14px "Geist Mono"; color: #c8401a; letter-spacing: 0; }
-  .row { display: grid; grid-template-columns: 1fr auto 92px 84px; align-items: center; gap: 12px;
-    padding: 13px 28px; border-top: 1px solid rgb(15 20 18 / 0.06); font-size: 17px; font-weight: 500; }
-  .row small { display: block; font-size: 13px; font-weight: 400; color: rgb(15 20 18 / 0.5); }
-  .num { font: 15px "Geist Mono"; letter-spacing: 0; text-align: right; }
-  .dev { font: 15px "Geist Mono"; letter-spacing: 0; color: #0b7a55; text-align: right; }
-  .pill { justify-self: end; font-size: 14px; padding: 4px 11px; border-radius: 999px; background: #dcf2e7; color: #0b7a55; }
-  .row.bad { color: rgb(15 20 18 / 0.55); }
-  .row.bad .num { text-decoration: line-through; text-decoration-color: #c8401a; color: #c8401a; }
-  .row.bad .dev { color: #c8401a; }
-  .row.bad .pill { background: #fbe4da; color: #c8401a; }
-  .foot { padding: 14px 28px 18px; font-size: 14px; color: rgb(15 20 18 / 0.55); border-top: 1px solid rgb(15 20 18 / 0.07); }
+  .brand { position: absolute; left: 64px; top: 48px; display: flex; align-items: center; gap: 10px;
+    font-size: 28px; font-weight: 600; letter-spacing: -0.03em; }
+  .brand svg { width: 38px; height: 38px; }
+  .kicker { font-size: 26px; font-weight: 500; line-height: 1.2; text-align: center; letter-spacing: -0.01em; }
+  h1 { display: flex; align-items: center; gap: 22px; margin-top: 22px; font-size: 128px; font-weight: 500;
+    line-height: 1; letter-spacing: -0.05em; white-space: nowrap; }
+  h1 svg { width: 110px; height: 110px; flex: none; }
+  .routes { display: flex; gap: 14px; margin-top: 52px; }
+  .route { display: flex; align-items: center; gap: 12px; padding: 12px 14px 12px 22px; border: 2px solid #0f0f0f;
+    border-radius: 999px; background: #fff; font-size: 20px; font-weight: 500; }
+  .route b { font: 500 17px "Geist Mono"; color: #078a3e; }
+  .route em { font-style: normal; font-size: 16px; font-weight: 600; padding: 5px 14px; border-radius: 999px; background: #0cc45c; }
+  .route.bad b { color: #d8392d; }
+  .route.bad em { background: #ff5a4d; color: #fff; }
 </style>
-<div class="panel">
-  <div class="brand">
-    <svg viewBox="0 0 32 32"><circle cx="8.5" cy="13" r="5.2" fill="none" stroke="#0f1412" stroke-width="2.6" /><circle cx="23.5" cy="13" r="6.5" fill="#0b7a55" /><path d="M2 26.5h28" stroke="#0f1412" stroke-width="3" stroke-linecap="round" /></svg>
-    Onpar
-  </div>
-  <h1>Every conversion, checked.<br /><span>Bad rates are refused.</span></h1>
-  <p class="sub">Fair-rate payments on Stellar</p>
-  <div class="card">
-    <div class="ask"><div><small>Merchant receives</small><b>1,000 USDC</b></div><i>paid with XLM</i></div>
-    <div class="scale">
-      <div class="track"></div>
-      <div class="tick" style="left:35.25%"><em>Market</em></div>
-      <div class="tick" style="left:54.75%"><em>+1%</em></div>
-      <div class="dot" style="left:43.6%"></div>
-      <div class="dot" style="left:44.2%"></div>
-      <div class="brk"></div>
-      <div class="dot over" style="left:94%"></div>
-      <span class="far">11× market</span>
-    </div>
-    <div class="row"><span>Aquarius<small>Concentrated</small></span><span class="num">9,051.45 XLM</span><span class="dev">+0.43%</span><span class="pill">Passes</span></div>
-    <div class="row"><span>Aquarius<small>Constant product</small></span><span class="num">9,054.63 XLM</span><span class="dev">+0.46%</span><span class="pill">Passes</span></div>
-    <div class="row bad"><span>Soroswap</span><span class="num">100,213.64 XLM</span><span class="dev">11× market</span><span class="pill">Refused</span></div>
-    <div class="foot">Prices from 22 Dec 2026, 16:13 UTC · market rate from Reflector</div>
-  </div>
+<div class="brand">
+  <svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="13.5" fill="#0cc45c" stroke="#0f0f0f" stroke-width="2.4" /><rect x="9.5" y="11.6" width="13" height="3" rx="1.5" fill="#0f0f0f" /><rect x="9.5" y="17.4" width="13" height="3" rx="1.5" fill="#0f0f0f" /></svg>
+  Onpar
+</div>
+<p class="kicker">Accept USDC, EURC or XLM.<br />Never more than the market rate.</p>
+<h1>Get paid
+  <svg viewBox="0 0 32 32"><rect width="32" height="32" rx="7.5" fill="#032b1a" /><circle cx="16" cy="16" r="10" fill="#0cc45c" /><rect x="10.5" y="12.2" width="11" height="2.6" rx="1.3" fill="#032b1a" /><rect x="10.5" y="17.2" width="11" height="2.6" rx="1.3" fill="#032b1a" /></svg>
+  on par.</h1>
+<div class="routes">
+  <span class="route">Aquarius <b>+0.43%</b><em>Fair</em></span>
+  <span class="route bad">Soroswap <b>11× market</b><em>Refused</em></span>
 </div>
 <script>
-  Promise.all(['15px "Geist Mono"', '600 74px "Instrument Sans"'].map((f) => document.fonts.load(f)))
+  Promise.all(['17px "Geist Mono"', '500 128px "Onest"'].map((f) => document.fonts.load(f)))
     .then(() => document.documentElement.classList.add("ready"));
 </script>
