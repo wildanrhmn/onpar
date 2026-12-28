@@ -22,7 +22,8 @@ export function marketServer(url: string = MAINNET.rpcUrl) {
 /** The contract itself said no. Anything else (network, rate limit) is not an answer about the route. */
 class ContractRefused extends Error {}
 
-// The public RPC rate-limits bursts, so at most a few reads are in flight and a 429 is retried.
+// The public RPC rate-limits bursts, so at most a few reads are in flight, and a 429 or a full
+// preflight queue (-32004) is retried.
 const MAX_IN_FLIGHT = 4;
 let inFlight = 0;
 const waiting: (() => void)[] = [];
@@ -38,7 +39,10 @@ async function slot<T>(run: () => Promise<T>): Promise<T> {
   }
 }
 
-const limited = (e: unknown) => (e as { response?: { status?: number } })?.response?.status === 429;
+const limited = (e: unknown) => {
+  const err = e as { response?: { status?: number }; code?: number } | null;
+  return err?.response?.status === 429 || err?.code === -32004;
+};
 
 async function view(server: rpc.Server, id: string, method: string, ...args: xdr.ScVal[]): Promise<unknown> {
   const tx = new TransactionBuilder(source, { fee: BASE_FEE, networkPassphrase: MAINNET.passphrase })
