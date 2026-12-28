@@ -17,6 +17,7 @@
 
 <p align="center">
   <a href="https://onpar-xlm.vercel.app">Live app</a> ·
+  <a href="https://youtu.be/TE3xfbPYwao">Demo video</a> ·
   <a href="https://onpar-xlm.vercel.app/links">Make a payment link</a> ·
   <a href="https://onpar-xlm.vercel.app/pay/19">See a refusal</a> ·
   <a href="#proven-on-testnet">Testnet transactions</a> ·
@@ -118,10 +119,12 @@ with `StalePrice`, and a price stamped in the future is rejected as bad data.
 | WASM hash | `8f44d25332ed42755e16be84d76f4bfa04850215c6728df3f1c20cd982a162cb` (rebuild with the pinned toolchain to reproduce it) |
 | App | [onpar-xlm.vercel.app](https://onpar-xlm.vercel.app) |
 
-Transactions from one merchant and one payer, made through the app on 28 Dec 2026:
+Transactions made through the app on 28 Dec 2026. The first was signed in a real browser wallet
+(Varial), as in the [demo video](https://youtu.be/TE3xfbPYwao); the rest used the app's demo wallet.
 
 | What happened | Transaction |
 | --- | --- |
+| Payer pays invoice 29 (25 USDC) with XLM from a browser wallet, swapped through Aquarius, change refunded | [`2c93ff92…0bf4`](https://stellar.expert/explorer/testnet/tx/2c93ff92ae62b8d04a26e645de20f5dc9b452f736cbd05bfc0d888137ead0bf4) |
 | Merchant creates invoice 22, 25 USDC | [`2216974b…c9c5`](https://stellar.expert/explorer/testnet/tx/2216974b4cc127dde18e5d141c8a799e18517e7b380c69afc66cc2b49dc4b9c5) |
 | Payer pays it with XLM, swapped through Aquarius | [`c3732272…f433`](https://stellar.expert/explorer/testnet/tx/c37322725f11fbdecfdf249991b7cf4c2a6b9a6f5b9a7bf088267e884e03f433) |
 | Payer pays invoice 23 directly in USDC | [`0c3888a7…473f`](https://stellar.expert/explorer/testnet/tx/0c3888a75c3b7d86e9266722f727236a85e871dfcc81b418196ad2876fa9473f) |
