@@ -17,7 +17,8 @@ type Props = {
 export function ParScale({ routes, ready, stale = false, hover = null, className }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const quoted = routes.filter((r) => r.quote);
-  const broken = quoted.some((r) => pct(r.quote!.deviation_bps) > BREAK);
+  // Everything past the break sits on one spot, so those quotes share one label: the lowest of them.
+  const broken = quoted.filter((r) => pct(r.quote!.deviation_bps) > BREAK).sort((a, b) => (a.quote!.deviation_bps < b.quote!.deviation_bps ? -1 : 1));
 
   // Dots arrive from the par line. The entrance only offsets them (a transform), so it never fights
   // their position: when prices change, React moves them and CSS glides them there.
@@ -26,7 +27,8 @@ export function ParScale({ routes, ready, stale = false, hover = null, className
     if (!el || !ready || reduceMotion()) return;
     const ctx = gsap.context(() => {
       gsap.from("[data-dot]", {
-        x: (_: number, dot: HTMLElement) => (dot.parentElement!.clientWidth * PAR) / 100 - (dot.offsetLeft + dot.offsetWidth / 2),
+        // Worked out after the delay, when a change of currency may already have taken the dot away.
+        x: (_: number, dot: HTMLElement) => ((dot.parentElement?.clientWidth ?? 0) * PAR) / 100 - (dot.offsetLeft + dot.offsetWidth / 2),
         opacity: 0,
         duration: 1.1,
         ease: "expo.out",
@@ -47,7 +49,7 @@ export function ParScale({ routes, ready, stale = false, hover = null, className
         <span className={s.over} style={{ left: `${LIMIT}%` }} />
         <span className={s.par} style={{ left: `${PAR}%` }} />
         <span className={s.limit} style={{ left: `${LIMIT}%` }} />
-        {broken && <span className={s.break} data-break style={{ left: "88%" }} />}
+        {broken.length > 0 && <span className={s.break} data-break style={{ left: "88%" }} />}
         {quoted.map((r) => {
           const dev = pct(r.quote!.deviation_bps);
           return (
@@ -59,7 +61,7 @@ export function ParScale({ routes, ready, stale = false, hover = null, className
               data-hover={hover === r.venue || undefined}
               style={{ left: `${place(dev)}%` }}
             >
-              {dev > BREAK && <b>{overBy(r.quote!)}</b>}
+              {r === broken[0] && <b>{broken.length > 1 ? `from ${overBy(r.quote!)}` : overBy(r.quote!)}</b>}
             </span>
           );
         })}
